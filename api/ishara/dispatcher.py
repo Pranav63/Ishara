@@ -95,6 +95,8 @@ class Dispatcher:
             "INSERT INTO events(request_id, ts, kind, actor, payload) VALUES (?,?,?,?,?)",
             (rid, self.clock(), kind, actor, json.dumps(payload, ensure_ascii=False)),
         )
+        # Request ID and event kind only: never message text or names.
+        log.info("event %s %s by %s%s", rid, kind, actor, f" source={payload['source']}" if "source" in payload else "")
 
     def _learn(self, rid: str, interp_id: str, outcome: str) -> None:
         """Update an interpreter's reliability from what just happened. Call inside a transaction."""

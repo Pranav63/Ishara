@@ -7,7 +7,7 @@ from .conftest import MEDICAL, approve_api
 
 def test_api_flow(cfg):
     with TestClient(create_app(cfg)) as c:
-        assert c.get("/api/health").json() == {"ok": True}
+        assert c.get("/api/health").json() == {"ok": True, "db": True, "ticker": True}
         snap = c.post("/api/requests", json={"text": MEDICAL, "requester_name": "Layla"}).json()
         assert snap["status"] == "reviewing" and "offers" not in snap
         assert approve_api(c, snap).json()["status"] == "dispatching"
@@ -133,3 +133,15 @@ def test_review_sets_the_name_asked_for_on_the_review_step(cfg):
         assert c.post(f"/api/r/{snap['token']}/approve", json={**details, "requester_name": "  Amal "}).status_code == 200
         assert c.get(f"/api/requests/{snap['id']}").json()["requester_name"] == "Amal"
         assert c.post(f"/api/r/{snap['token']}/approve", json={**details, "requester_name": "x" * 61}).status_code == 422
+
+
+
+def test_health_fails_when_the_database_is_gone(cfg, monkeypatch):
+    import sqlite3
+    from ishara.db import Store
+    with TestClient(create_app(cfg)) as c:
+        def broken(*_a, **_k):
+            raise sqlite3.OperationalError("disk I/O error")
+        monkeypatch.setattr(Store, "one", broken)
+        r = c.get("/api/health")
+        assert r.status_code == 503 and r.json() == {"ok": False, "db": False, "ticker": True}

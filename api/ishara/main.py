@@ -34,6 +34,7 @@ _LOCAL_ORIGINS = r"https?://(localhost|127\.0\.0\.1|\[::1\]|10\.\d+\.\d+\.\d+|19
 
 def create_app(cfg: Optional[Settings] = None) -> FastAPI:
     cfg = cfg or Settings.load()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     if not cfg.demo_mode and len(cfg.operator_key) < 32:
         raise ValueError("Set ISHARA_OPERATOR_KEY to at least 32 random characters outside DEMO_MODE.")
     store = Store(cfg.db_path)
@@ -42,11 +43,13 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
     llm = LLM(cfg)
     d = Dispatcher(store, llm, cfg)
     tg = Telegram(d, cfg)
+    last_tick = {"at": time.time()}
 
     async def ticker() -> None:
         while True:
             try:
                 await asyncio.to_thread(d.tick)
+                last_tick["at"] = time.time()
             except Exception:
                 log.exception("tick failed")
             await asyncio.sleep(1)
@@ -111,9 +114,18 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
     async def _conflict(_: Request, e: Conflict) -> JSONResponse:
         return JSONResponse({"detail": str(e)}, status_code=409)
 
+    # Healthy only if the database answers and the offer-expiry loop ran recently.
     @app.get("/api/health")
-    def health() -> dict:
-        return {"ok": True}
+    def health() -> JSONResponse:
+        checks = {"db": False, "ticker": time.time() - last_tick["at"] < 30}
+        try:
+            checks["db"] = store.one("SELECT 1 AS ok") == {"ok": 1}
+        except Exception:
+            log.exception("health check: database query failed")
+        ok = all(checks.values())
+        if not ok:
+            log.warning("health check failed: %s", checks)
+        return JSONResponse({"ok": ok, **checks}, status_code=200 if ok else 503)
 
     @app.get("/api/config")
     def config() -> dict:
