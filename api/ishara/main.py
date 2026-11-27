@@ -115,7 +115,8 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
         return JSONResponse({"detail": str(e)}, status_code=409)
 
     # Healthy only if the database answers and the offer-expiry loop ran recently.
-    @app.get("/api/health")
+    # HEAD too: uptime monitors such as UptimeRobot check with HEAD by default.
+    @app.api_route("/api/health", methods=["GET", "HEAD"])
     def health() -> JSONResponse:
         checks = {"db": False, "ticker": time.time() - last_tick["at"] < 30}
         try:

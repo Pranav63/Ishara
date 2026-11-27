@@ -8,6 +8,7 @@ from .conftest import MEDICAL, approve_api
 def test_api_flow(cfg):
     with TestClient(create_app(cfg)) as c:
         assert c.get("/api/health").json() == {"ok": True, "db": True, "ticker": True}
+        assert c.head("/api/health").status_code == 200
         snap = c.post("/api/requests", json={"text": MEDICAL, "requester_name": "Layla"}).json()
         assert snap["status"] == "reviewing" and "offers" not in snap
         assert approve_api(c, snap).json()["status"] == "dispatching"
