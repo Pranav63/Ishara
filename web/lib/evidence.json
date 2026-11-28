@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-28 19:02 Dubai",
+ "generated": "2026-11-28 19:13 Dubai",
  "messages": 51,
  "retention_days": 30,
  "reading": {
@@ -59,7 +59,7 @@
    "flagged_cases": 29,
    "silent_errors": 3,
    "flag_precision_pct": 92.3,
-   "median_ms": 0.06,
+   "median_ms": 0.07,
    "failures": [
     {
      "case": "en-med-08",

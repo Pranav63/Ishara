@@ -32,7 +32,7 @@ export function GoogleButton({ clientId, lang, dark, failMessage, onCredential }
       if (!live || !ref.current) return;
       google.accounts.id.initialize({ client_id: clientId, callback: r => latest.current(r.credential) });
       ref.current.innerHTML = "";
-      google.accounts.id.renderButton(ref.current, { theme: dark ? "filled_black" : "outline", size: "large", shape: "pill", text: "continue_with", locale: lang, width: 280 });
+      google.accounts.id.renderButton(ref.current, { theme: dark ? "filled_black" : "outline", size: "large", shape: "pill", text: "continue_with", locale: lang, width: Math.min(400, Math.max(240, ref.current.offsetWidth || 320)) });
     }).catch(() => live && setFailed(true));
     return () => { live = false; };
   }, [clientId, lang, dark]);

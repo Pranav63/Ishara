@@ -161,21 +161,46 @@ class Dispatcher:
             )
             self._emit(rid, "review_required", "agent", {"text": "Please review the date, time, venue and sign language. No interpreter will be contacted until you confirm."})
 
-    def approve(self, token: str, details: ApprovalIn, name: Optional[str] = None) -> dict:
+    def approve(self, token: str, details: ApprovalIn, name: Optional[str] = None, every_days: Optional[int] = None, count: int = 1) -> dict:
+        count = count if every_days else 1
         with self.store.tx():
             req = self._requester(token)
             if req["status"] != "reviewing":
                 raise Conflict("This request is not waiting for review.")
             if not self.clock() < details.starts_at <= self.clock() + 366 * 86400:
                 raise Conflict("Choose an appointment in the future, within the next year.")
+            if count > 1 and details.starts_at + (count - 1) * every_days * 86400 > self.clock() + 366 * 86400:
+                raise Conflict("Repeat visits must all fall within the next year.")
+            if details.attendee and len(details.attendee.strip()) < 2:
+                raise Conflict("Add the name of the person the interpreter will meet.")
             appt = Appointment(**details.model_dump(include=set(ApprovalIn.model_fields)), source=self._appt(req).source)
             appt.entity = redact(appt.entity)[0]
+            if not appt.attendee:
+                appt.relation, appt.with_booker = "", False
+            if count > 1:
+                appt.series_id, appt.series_index, appt.series_total = "S-" + secrets.token_hex(5).upper(), 1, count
             self.store.x("UPDATE requests SET appointment=? WHERE id=?", (appt.model_dump_json(), req["id"]))
             if name is not None:
                 self.store.x("UPDATE requests SET requester_name=? WHERE id=?", (name, req["id"]))
             self._emit(req["id"], "approved", "requester", {"text": "The requester reviewed and confirmed the appointment details."})
             self._plan(req["id"])
+            # Repeat visits: one booking per date, each matched on its own.
+            # ponytail: no preference for the same interpreter yet; add a bonus in rank() for the series' last interpreter.
+            for k in range(1, count):
+                rid, tok = "R-" + secrets.token_hex(6).upper(), secrets.token_urlsafe(24)
+                visit = appt.model_copy(update={"starts_at": appt.starts_at + k * every_days * 86400, "series_index": k + 1})
+                self.store.x("INSERT INTO requests(id, token, created_at, status, raw_text, requester_name, appointment) VALUES (?,?,?,?,?,?,?)",
+                             (rid, tok, self.clock(), "reviewing", req["raw_text"], name if name is not None else req["requester_name"], visit.model_dump_json()))
+                self.store.x("INSERT INTO request_owners(request_id, resident_id) SELECT ?, resident_id FROM request_owners WHERE request_id=?", (rid, req["id"]))
+                self._emit(rid, "approved", "requester", {"text": f"Visit {k + 1} of {count} in a repeating booking, confirmed with the first."})
+                self._plan(rid)
             return self.snapshot(req["id"], ops=False)
+
+    def series(self, series_id: str) -> list:
+        if not series_id:
+            return []
+        rows = self.store.q("SELECT token, status, appointment FROM requests WHERE json_extract(appointment, '$.series_id')=? ORDER BY json_extract(appointment, '$.starts_at')", (series_id,))
+        return [{"token": r["token"], "status": r["status"], "starts_at": json.loads(r["appointment"])["starts_at"]} for r in rows]
 
     def _plan(self, rid: str) -> None:
         """Offer the slot to the next wave of qualified interpreters. Call inside a transaction."""
@@ -453,7 +478,8 @@ class Dispatcher:
         return row
 
     def by_requester_token(self, token: str) -> dict:
-        return self.snapshot(self._requester(token)["id"], ops=False)
+        snap = self.snapshot(self._requester(token)["id"], ops=False)
+        return {**snap, "series": self.series(snap["appointment"].get("series_id", ""))}
 
     def escalations(self) -> list:
         return [dict(row, appointment=json.loads(row["appointment"])) for row in self.store.q(

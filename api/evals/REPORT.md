@@ -1,6 +1,6 @@
 # Ishara evaluation report
 
-Generated 2026-11-28 19:02 Dubai by `python -m evals.run` (from `api/`). The numbers repeat exactly on every run.
+Generated 2026-11-28 19:13 Dubai by `python -m evals.run` (from `api/`). The numbers repeat exactly on every run.
 
 ## 1. Reading appointment messages
 
@@ -17,7 +17,7 @@ Generated 2026-11-28 19:02 Dubai by `python -m evals.run` (from `api/`). The num
 | Time correct | 46/47 (97.9%) |
 | Wrong and not flagged (silent errors) | 3 |
 | Flags that pointed at a real mistake | 92.3% |
-| Median time per message | 0.06 ms |
+| Median time per message | 0.07 ms |
 
 **Fully correct by language (rules):** en 27/39, ar 8/10, mixed 2/2
 

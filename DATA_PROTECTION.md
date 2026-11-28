@@ -9,6 +9,7 @@ How Ishara handles personal data in this prototype, and what a real pilot must a
 | Appointment message | Resident pastes it, or Telegram | Yes, **after** identifiers are removed | The resident (private link) and signed-in coordinators | Until 30 days after the visit |
 | Emirates ID, phone, email, long reference numbers | Inside the message | **No**: replaced by `[EMIRATES_ID]`, `[PHONE]`, `[EMAIL]`, `[NUMBER]` before storage or any model call | Nobody | Never stored |
 | Appointment details (place, area, time, visit type, sign language) | Read from the message, confirmed by the resident | Yes | Resident, coordinators; interpreters only for offers sent to them | Until 30 days after the visit |
+| Name and relationship of the person attending, if booked for someone else | Review step | Yes | Resident, coordinators, the assigned interpreter | Until 30 days after the visit |
 | Resident name (optional) | Review step | Yes | Resident, coordinators, the assigned interpreter | Until 30 days after the visit |
 | Visit notes and summary | Interpreter, after the visit | Yes | Resident, coordinators | Until 30 days after the visit |
 | Agent history (offers, accepts, arrival updates) | The agent | Yes | Resident (summary), coordinators | Until 30 days after the visit |

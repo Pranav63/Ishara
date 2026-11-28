@@ -69,6 +69,10 @@ Once a request is confirmed or matching, the request page offers **Add to calend
 
 The first screen (`/`) asks **who are you today?** Residents give a name plus a mobile or an email (or use Google) and go to booking (`/book`); interpreters sign up with Google, describe their skills and wait for a coordinator's approval, then work from their phone page (`/i/…`); coordinators sign in with Google (or an access key) and use the console (`/console`). In demo mode the interpreter and coordinator cards also offer a no-sign-in demo door. **Need to talk right now?** opens live captions without an account.
 
+## Booking for someone else, repeat visits, emergency
+
+On the review step, **Who is this for?** can be *Someone else*: their name, how they relate to you and whether you will be there too. The interpreter sees who to meet and who booked. **Repeat** books every week or every 2 weeks, up to 12 visits within the next year; each visit is its own request, matched on its own, and the request page links the visits. **Emergency** (welcome screen and resident header) lists only official UAE channels from u.ae (999 police, 998 ambulance, 997 civil defence; Abu Dhabi SMS 5999 for people of determination; Dubai Ambulance's DCAS SOS app) and a large "please call for me" message to show people nearby. Ishara does not send emergency help itself.
+
 ## Help now and screenshots
 
 Not every visit has an appointment message. **I need help now** on the home page offers three things, fastest first: **Talk now** opens the conversation screen at once (no booking), **Video interpreter** opens the remote interpreting service, and **Interpreter here** sends a walk-in request ("Parcel pickup at DHL, in Al Quoz, now") that the agent reads as "within the half hour". The resident still checks the details before anyone is contacted. **Use my location** only picks the nearest supported area on the device; the position is not sent.

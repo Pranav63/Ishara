@@ -165,6 +165,7 @@ export default function Requester({ params }: { params: Promise<{ token: string 
 
         {data.status !== "reviewing" && <div className="status-layout"><div className="status-col">
         <StatusCard key={data.status} status={data.status} kicker={t.your} title={statusText} arrival={arrivalText} place={a.entity} area={areaName(a.area, prefs.lang)} when={dayTime(a.starts_at, prefs.lang)} stages={t.stages} progressLabel={t.progress} />
+        {(a.attendee || (data.series?.length ?? 0) > 1) && <VisitFacts data={data} ar={prefs.lang === "ar"} lang={prefs.lang} />}
 
         {data.status === "escalated" && (
           <section className="card" aria-labelledby="remote-title">
@@ -294,4 +295,20 @@ function DemoPhones({ token, status, ar, newTab }: { token: string; status: stri
     <a className="btn small" href={`/i/${p.token}`} target="_blank" rel="noopener">{ar ? `افتح هاتف ${p.name}` : `Open ${p.name}'s phone`}<span className="sr-only"> ({newTab})</span></a>
     <span className="small muted">{p.status === "accepted" ? (ar ? "مؤكد" : "Confirmed") : p.status === "standby" ? (ar ? "احتياطي" : "Backup") : (ar ? "عرض بانتظار الرد" : "Offer waiting")}</span>
   </li>)}</ul>;
+}
+
+const RELATION: Record<string, [string, string]> = { child: ["your child", "ابنك أو ابنتك"], parent: ["your parent", "أحد والديك"], spouse: ["your husband or wife", "زوجك أو زوجتك"], relative: ["your relative", "قريبك"], friend: ["your friend", "صديقك"], other: ["someone you support", "شخص تدعمه"] };
+
+// Booked for someone else, and the other visits of a repeating booking.
+function VisitFacts({ data, ar, lang }: { data: Snapshot; ar: boolean; lang: string }) {
+  const a = data.appointment, series = data.series ?? [];
+  const day = (e: number) => new Intl.DateTimeFormat(lang === "ar" ? "ar-AE" : "en-GB", { timeZone: "Asia/Dubai", weekday: "short", day: "numeric", month: "short" }).format(e * 1000);
+  return <section className="card visit-facts">
+    {a.attendee && <p><strong>{ar ? `المترجم يقابل ${a.attendee}` : `The interpreter meets ${a.attendee}`}</strong>{a.relation && RELATION[a.relation] ? ` · ${ar ? RELATION[a.relation][1] : RELATION[a.relation][0]}` : ""}{a.with_booker ? (ar ? " · وأنت حاضر أيضاً" : " · you'll be there too") : ""}</p>}
+    {series.length > 1 && <><h2>{ar ? `زيارة ${a.series_index} من ${a.series_total}` : `Visit ${a.series_index} of ${a.series_total}`}</h2>
+      <ol className="visit-series">{series.map((v, i) => <li key={v.token} className={v.token === data.token ? "on" : undefined}>
+        {v.token === data.token ? <span>{day(v.starts_at)}</span> : <Link href={`/r/${v.token}`}>{day(v.starts_at)}</Link>}
+        <small className="muted">{i + 1}</small>
+      </li>)}</ol></>}
+  </section>;
 }

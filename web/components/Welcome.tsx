@@ -5,6 +5,7 @@ import { ArrowRight, BadgeCheck, CalendarCheck2, Check, Hand, LayoutDashboard, L
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { EmergencyButton } from "@/components/Emergency";
 import { GoogleButton } from "@/components/GoogleButton";
 import { HeroOrb } from "@/components/HeroOrb";
 import { useStill } from "@/components/Measure";
@@ -103,7 +104,7 @@ export function Welcome() {
     <Sparkles />
     <header className="welcome-top">
       <Link className="brand" href="/" aria-label={t("Ishara home", "إشارة، الرئيسية")}><span className="brand-mark" aria-hidden><Hand size={18} /></span><span className="brand-name" translate="no">Ishara</span><span lang="ar">إشارة</span></Link>
-      <DisplaySettings />
+      <div className="welcome-top-actions"><EmergencyButton compact /><DisplaySettings /></div>
     </header>
     <main id="main">
       <section className="hero welcome-hero" aria-labelledby="welcome-title">
@@ -161,31 +162,33 @@ function SignedIn({ account, onChange, onSignOut }: { account: Account; onChange
 function ResidentForm({ google, onDone, account }: { google: React.ReactNode; onDone: (a: Account) => void; account: Account | null }) {
   const { t } = useLanguage();
   const [name, setName] = useState(account?.name ?? "");
-  const [phone, setPhone] = useState(account?.phone ?? "");
+  // The UAE code is shown as a fixed prefix; people type only the local number.
+  const [phone, setPhone] = useState((account?.phone ?? "").replace(/^\+971\s*/, ""));
   const [email, setEmail] = useState(account?.email ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (name.trim().length < 2) { setError(t("Please add your name.", "يرجى إضافة اسمك.")); return; }
-    if (!phone.trim() && !email.trim()) { setError(t("Add a mobile number or an email so a coordinator can reach you.", "أضف رقم هاتف أو بريداً إلكترونياً ليتمكن المنسق من التواصل معك.")); return; }
+    const local = phone.trim();
+    const full = !local ? "" : /^(\+|00)/.test(local) ? local : `+971 ${local.replace(/^0/, "")}`;
+    if (!full && !email.trim()) { setError(t("Add a mobile number or an email so a coordinator can reach you.", "أضف رقم هاتف أو بريداً إلكترونياً ليتمكن المنسق من التواصل معك.")); return; }
     setBusy(true); setError("");
-    try { onDone(await api.saveResident({ name: name.trim(), phone: phone.trim() || undefined, email: email.trim() || undefined })); } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
+    try { onDone(await api.saveResident({ name: name.trim(), phone: full || undefined, email: email.trim() || undefined })); } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
   }
   return <form className="welcome-resident" onSubmit={save} noValidate>
     <h2>{t("Tell us who you are", "عرّفنا بنفسك")}</h2>
-    <p className="small muted">{t("Your interpreter sees your name. Only coordinators see your number or email, to reach you if plans change.", "يرى مترجمك اسمك فقط. يرى المنسقون رقمك أو بريدك للتواصل معك إذا تغيّر شيء.")}</p>
+    <p className="welcome-panel-note">{t("Your interpreter sees your name. Coordinators can reach you if plans change.", "يرى مترجمك اسمك. ويمكن للمنسقين التواصل معك إذا تغيّر شيء.")}</p>
     <div className="welcome-fields">
       <label className="join-field"><span>{t("Your name", "اسمك")}</span><input value={name} onChange={e => setName(e.target.value)} autoComplete="name" maxLength={60} /></label>
-      <label className="join-field"><span>{t("Mobile (for SMS or WhatsApp)", "الجوال (للرسائل أو واتساب)")}</span><input value={phone} onChange={e => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" placeholder="+971 50 000 0000" maxLength={20} /></label>
-      <label className="join-field"><span>{t("Email", "البريد الإلكتروني")}</span><input value={email} onChange={e => setEmail(e.target.value)} type="email" autoComplete="email" dir="ltr" maxLength={120} /></label>
+      <label className="join-field"><span>{t("Mobile", "الجوال")} <small className="optional-hint">{t("SMS or WhatsApp", "رسائل أو واتساب")}</small></span><span className="phone-field" dir="ltr"><span className="phone-prefix" aria-hidden>+971</span><input value={phone} onChange={e => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="50 000 0000" maxLength={20} aria-describedby="phone-hint" /></span></label>
+      <small id="phone-hint" className="sr-only">{t("UAE number. The +971 code is added for you.", "رقم إماراتي. يُضاف الرمز ‎+971‎ تلقائياً.")}</small>
+      <label className="join-field"><span>{t("Email", "البريد الإلكتروني")} <small className="optional-hint">{t("if you have no mobile", "إن لم يكن لديك جوال")}</small></span><input value={email} onChange={e => setEmail(e.target.value)} type="email" autoComplete="email" dir="ltr" maxLength={120} /></label>
     </div>
-    <p className="small muted">{t("Name, plus a mobile or an email. You can delete these details at any time.", "الاسم، ورقم جوال أو بريد إلكتروني. يمكنك حذف هذه البيانات في أي وقت.")}</p>
     {error && <p className="error" role="alert">{error}</p>}
-    <div className="welcome-resident-actions">
-      <button className="btn primary" disabled={busy}>{busy ? t("Saving…", "جارٍ الحفظ…") : t("Continue", "متابعة")}<ArrowRight size={18} aria-hidden className="flip-rtl" /></button>
-      {google && <><span className="welcome-or">{t("or", "أو")}</span>{google}</>}
-    </div>
+    <button className="btn primary big" disabled={busy}>{busy ? t("Saving…", "جارٍ الحفظ…") : t("Continue", "متابعة")}<ArrowRight size={18} aria-hidden className="flip-rtl" /></button>
+    {google && <><p className="welcome-or" role="separator"><span>{t("or", "أو")}</span></p>{google}</>}
+    <p className="welcome-panel-note small">{t("You can delete these details at any time.", "يمكنك حذف هذه البيانات في أي وقت.")}</p>
   </form>;
 }
 

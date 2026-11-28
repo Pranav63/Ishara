@@ -1821,3 +1821,64 @@ html.reduce-motion .art *, html.reduce-motion .art { animation: none !important;
 .interp-empty { display: flex; align-items: center; gap: 14px; }
 .interp-empty > span { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--tint-soft); color: var(--tint); }
 .workspace-forget { justify-self: start; min-height: 40px; padding: 0 10px; border: 0; background: none; color: var(--rose); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.review-for { justify-self: start; margin-bottom: 4px; }
+.review-for button { padding: 0 16px; }
+.review-for button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 4px rgba(0, 0, 30, 0.15); }
+.review-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 500; grid-column: 1 / -1; }
+.review-series { grid-column: 1 / -1; }
+.visit-facts { display: grid; gap: 10px; }
+.visit-facts h2 { font-size: 16px; }
+.visit-series { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.visit-series li { display: grid; justify-items: center; gap: 2px; min-width: 76px; padding: 8px 10px; border-radius: 14px; background: var(--fill); font-size: 14px; font-weight: 600; }
+.visit-series li.on { background: var(--tint); color: var(--on-tint); }
+.visit-series li.on small { color: inherit; }
+.visit-series a { text-decoration: none; }
+
+/* ---------- Emergency ---------- */
+.emergency-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--rose-soft); color: var(--rose); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.emergency-btn:active { transform: scale(0.95); }
+.emergency-btn.compact { padding: 0 12px; }
+.welcome-top-actions { display: flex; align-items: center; gap: 4px; }
+.emergency { display: grid; gap: 12px; }
+.emergency-note { padding: 12px 14px; border-radius: 14px; background: var(--rose-soft); color: var(--rose); font-weight: 600; }
+.emergency-calls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.emergency-call { display: grid; justify-items: center; gap: 4px; padding: 14px 8px; border-radius: 18px; background: var(--fill); color: var(--ink); text-decoration: none; text-align: center; }
+.emergency-call svg { color: var(--rose); }
+.emergency-call strong { font-size: 26px; letter-spacing: -0.02em; }
+.emergency-call span { font-size: 13px; color: var(--ink-2); }
+.emergency h3 { font-size: 16px; margin-top: 6px; }
+.emergency-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 0; border-radius: 16px; background: var(--surface-soft); color: var(--ink); font: inherit; text-align: start; width: 100%; }
+button.emergency-row { cursor: pointer; }
+.emergency-row > svg { flex: none; color: var(--tint); margin-top: 2px; }
+.emergency-row > span { display: grid; gap: 3px; min-width: 0; }
+.emergency-row small { color: var(--ink-2); font-size: 13px; line-height: 1.4; }
+.emergency-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.emergency-show { display: grid; gap: 20px; text-align: center; padding: 8px 0 4px; }
+.emergency-show p { font-size: clamp(26px, 6vw, 40px); font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
+.emergency-show strong { color: var(--rose); }
+.emergency-show .btn { justify-self: center; }
+@media (max-width: 599px) { .emergency-btn.compact .btn-label { display: none; } }
+
+/* Sign-in panels: one centred column, like a system sign-in sheet. */
+.welcome-panel { justify-items: center; }
+.welcome-staff, .welcome-resident { width: 100%; max-width: 400px; margin: 0 auto; justify-items: stretch; text-align: center; gap: 14px; }
+.welcome-staff h2, .welcome-resident h2 { text-align: center; }
+.welcome-staff .google-button, .welcome-resident .google-button { display: flex; justify-content: center; }
+.welcome-staff .welcome-demo { justify-self: center; }
+.welcome-staff .workspace-login { text-align: start; }
+.welcome-panel-note { color: var(--ink-2); font-size: 14px; text-align: center; }
+.welcome-fields { grid-template-columns: minmax(0, 1fr) !important; gap: 12px; text-align: start; }
+.welcome-resident .btn.big { width: 100%; }
+.welcome-or { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--ink-3); font-size: 13px; font-weight: 600; }
+.welcome-or::before, .welcome-or::after { content: ""; flex: 1; height: 0.5px; background: var(--line); }
+.phone-field { display: flex; align-items: stretch; border-radius: 14px; background: var(--surface-soft); border: 1px solid var(--field-line); overflow: hidden; transition: border-color 0.2s, box-shadow 0.2s; }
+.phone-field:focus-within { border-color: var(--tint); box-shadow: 0 0 0 4px var(--tint-soft); }
+.phone-prefix { display: grid; place-items: center; padding: 0 12px; font-weight: 600; color: var(--ink-2); background: var(--fill); }
+.phone-field input, .phone-field input:focus { flex: 1; min-width: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; outline: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.welcome-signed { justify-items: center; text-align: center; }
+.welcome-signed .welcome-staff { max-width: 400px; }
+.welcome-signed .join-signed { justify-content: center; }
+/* Roadmap: one line per phase */
+.roadmap-line-text { margin: 0; padding: 14px 16px; border-radius: var(--r-md); background: var(--surface); box-shadow: var(--card-shadow); font-size: 14px; line-height: 1.45; color: var(--ink-2); align-self: stretch; transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.roadmap-phase:hover .roadmap-line-text { transform: translateY(-3px); }
+.roadmap-phase.built .roadmap-line-text { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tint) 55%, transparent), var(--card-shadow); color: var(--ink); }

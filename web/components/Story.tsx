@@ -117,22 +117,22 @@ function Proof({ still }: { still: boolean }) {
 function Roadmap({ still }: { still: boolean }) {
   const { t } = useLanguage();
   const phases = [
-    { Icon: Ear, when: t("Now", "الآن"), who: t("Deaf and hard of hearing", "الصم وضعاف السمع"), items: [t("Book an interpreter from a pasted message", "احجز مترجماً من رسالة ملصقة"), t("Certified interpreters for medical and legal visits", "مترجمون معتمدون للزيارات الطبية والقانونية"), t("Live captions and a backup interpreter", "ترجمة نصية مباشرة ومترجم احتياطي")] },
-    { Icon: Hand, when: t("Next", "التالي"), who: t("DeafBlind, and people who cannot speak", "الصم المكفوفون ومن لا يستطيعون الكلام"), items: [t("Video interpreting when no one nearby is free", "ترجمة عبر الفيديو عند عدم توفر أحد قريب"), t("Tactile interpreters as a required skill", "مترجمون باللمس كمهارة مطلوبة"), t("Speak for me: your typed reply read aloud", "تحدّث عني: يُقرأ ردك المكتوب بصوت عالٍ")] },
-    { Icon: Eye, when: t("Then", "بعد ذلك"), who: t("Blind and low vision", "المكفوفون وضعاف البصر"), items: [t("Voice-first, screen-reader-first booking", "حجز بالصوت وقارئ الشاشة أولاً"), t("Sighted-guide escorts, matched the same way", "مرافقون مبصرون بنفس طريقة المطابقة"), t("Spoken confirmations", "تأكيدات منطوقة")] },
-    { Icon: Accessibility, when: t("Later", "لاحقاً"), who: t("Wheelchair users and cognitive disabilities", "مستخدمو الكراسي المتحركة وذوو الإعاقات الذهنية"), items: [t("Wheelchair taxi booking with RTA", "حجز سيارات أجرة للكراسي المتحركة مع هيئة الطرق"), t("Step-free access details for each venue", "تفاصيل الوصول دون درج لكل مكان"), t("Easy-read summaries", "ملخصات سهلة القراءة")] },
-    { Icon: Landmark, when: t("Platform", "المنصة"), who: t("All People of Determination", "جميع أصحاب الهمم"), items: [t("Sign in with UAE PASS", "الدخول بالهوية الرقمية UAE PASS"), t("Sanad card eligibility", "الأهلية عبر بطاقة سند"), t("Appointments straight from health and government services", "المواعيد مباشرة من الجهات الصحية والحكومية")] },
+    { Icon: Ear, when: t("Now", "الآن"), who: t("Deaf and hard of hearing", "الصم وضعاف السمع"), line: t("Booking, help now, family and weekly visits.", "الحجز، والمساعدة الفورية، وحجوزات العائلة والزيارات الأسبوعية.") },
+    { Icon: Hand, when: t("Next", "التالي"), who: t("DeafBlind and non-speaking", "الصم المكفوفون وفاقدو النطق"), line: t("Video and tactile interpreters. Speak for me.", "مترجمون عبر الفيديو وباللمس. تحدّث عني.") },
+    { Icon: Eye, when: t("Then", "بعد ذلك"), who: t("Blind and low vision", "المكفوفون وضعاف البصر"), line: t("Voice-first booking and sighted guides.", "حجز بالصوت أولاً ومرافقون مبصرون.") },
+    { Icon: Accessibility, when: t("Later", "لاحقاً"), who: t("Mobility and cognitive", "الحركة والإدراك"), line: t("Accessible taxis, step-free venues, easy-read.", "سيارات أجرة مهيأة، أماكن دون درج، نصوص سهلة.") },
+    { Icon: Landmark, when: t("Platform", "المنصة"), who: t("All People of Determination", "جميع أصحاب الهمم"), line: t("UAE PASS, Sanad card, direct appointment feeds.", "الهوية الرقمية، بطاقة سند، ومواعيد مباشرة من الجهات.") },
   ];
   return <section id="roadmap" className="story-roadmap" aria-labelledby="roadmap-title">
     <h2 id="roadmap-title" className="story-heading">{t("What comes next", "ما القادم")}</h2>
-    <p className="roadmap-lede">{t("One agent that matches people to the right support. Sign language interpreters are the start.", "وكيل واحد يطابق الناس مع الدعم المناسب. مترجمو لغة الإشارة هم البداية.")}</p>
+    <p className="roadmap-lede">{t("Sign language is the start.", "لغة الإشارة هي البداية.")}</p>
     <ol className="roadmap-track">
       <m.span className="roadmap-line" aria-hidden initial={still ? false : { scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 1.4, ease: [0.32, 0.72, 0, 1] }} />
-      {phases.map(({ Icon, when, who, items }, i) => <m.li key={when} className={`roadmap-phase${i === 0 ? " built" : ""}`} custom={i} variants={reveal} initial={still ? false : "hidden"} whileInView="shown" viewport={{ once: true, amount: 0.3 }}>
+      {phases.map(({ Icon, when, who, line }, i) => <m.li key={when} className={`roadmap-phase${i === 0 ? " built" : ""}`} custom={i} variants={reveal} initial={still ? false : "hidden"} whileInView="shown" viewport={{ once: true, amount: 0.3 }}>
         <span className="roadmap-dot" aria-hidden><Icon size={20} /></span>
         <span className="roadmap-when">{when}{i === 0 && <span className="state ok">{t("Built", "منجز")}</span>}</span>
         <h3>{who}</h3>
-        <ul>{items.map(item => <li key={item}>{item}</li>)}</ul>
+        <p className="roadmap-line-text">{line}</p>
       </m.li>)}
     </ol>
   </section>;

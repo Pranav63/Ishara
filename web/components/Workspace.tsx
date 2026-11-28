@@ -11,6 +11,7 @@ import { ActivityDrawer } from "@/components/ActivityDrawer";
 import { Connection, OfflineBanner, ResetButton, useMapPadding } from "@/components/Chrome";
 import { Header } from "@/components/Header";
 import { HeroOrb } from "@/components/HeroOrb";
+import { EmergencyButton } from "@/components/Emergency";
 import { HelpNow } from "@/components/HelpNow";
 import { HowItWorks } from "@/components/HowItWorks";
 import { TextBridge } from "@/components/TextBridge";
@@ -97,6 +98,7 @@ export function Workspace({ role }: { role: "resident" | "coordinator" }) {
     <Header status={coordinator ? activeSnap?.status : undefined} navigation={<>
       <RequestHistory key={coordinator ? "coordinator" : "requester"} coordinator={coordinator} onSelect={value => { setCreated(value); setSelectedId(value.id); setCompose(false); setDrawer(false); }} />
     </>}>
+      {!coordinator && <EmergencyButton compact />}
       <LanguageToggle />
       <Popover label={t("Menu", "القائمة")} align="end" trigger={<span className="btn small menu-toggle"><Menu size={18} aria-hidden /><span className="btn-label">{t("Menu", "القائمة")}</span></span>}>
         {(close) => <div className="workspace-menu">

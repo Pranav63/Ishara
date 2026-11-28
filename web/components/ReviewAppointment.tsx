@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, Check, Hand, MapPin, ShieldCheck, UserRound } from "lucide-react";
+import { CalendarClock, Check, Hand, MapPin, Repeat, ShieldCheck, UserRound } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { AgentCompanion } from "@/components/AgentCompanion";
 import { useLanguage } from "@/components/Preferences";
@@ -24,6 +24,14 @@ export function ReviewAppointment({ snap, onDone, primary = false }: { snap: Sna
   const [domain, setDomain] = useState(snap.appointment.domain);
   const [language, setLanguage] = useState(snap.appointment.language);
   const [name, setName] = useState(snap.requester_name ?? "");
+  const [forOther, setForOther] = useState(Boolean(snap.appointment.attendee));
+  const [attendee, setAttendee] = useState(snap.appointment.attendee ?? "");
+  const [relation, setRelation] = useState(snap.appointment.relation || "child");
+  const [withBooker, setWithBooker] = useState(snap.appointment.with_booker ?? true);
+  const [every, setEvery] = useState<0 | 7 | 14>(0);
+  const [count, setCount] = useState(4);
+  const fmtDay = (epoch: number) => new Intl.DateTimeFormat(lang === "ar" ? "ar-AE" : "en-GB", { timeZone: "Asia/Dubai", day: "numeric", month: "short" }).format(epoch * 1000);
+  const visits = (() => { try { const first = dubaiEpoch(starts); return every ? Array.from({ length: count }, (_, k) => first + k * every * 86400) : []; } catch { return []; } })();
   const assumed = snap.appointment.assumed;
   const guess = (...keys: string[]) => keys.some(k => assumed.includes(k)) ? <span className="inferred">{t("Check", "تحقق")}</span> : null;
   useEffect(() => { api.places().then((p) => setPlaces(Object.keys(p))).catch(() => setError(t("Could not load supported areas. Try reloading.", "تعذر تحميل المناطق المتاحة. أعد تحميل الصفحة."))); }, []);
@@ -33,8 +41,10 @@ export function ReviewAppointment({ snap, onDone, primary = false }: { snap: Sna
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true); setError(null);
+    if (forOther && attendee.trim().length < 2) { setError(t("Add the name of the person the interpreter will meet.", "أضف اسم الشخص الذي سيقابله المترجم.")); inFlight.current = false; setBusy(false); return; }
     try {
-      await api.approve(snap.token, { entity, area, starts_at: dubaiEpoch(starts), duration_min: duration, domain, language, requester_name: name });
+      await api.approve(snap.token, { entity, area, starts_at: dubaiEpoch(starts), duration_min: duration, domain, language, requester_name: name,
+        ...(forOther ? { attendee: attendee.trim(), relation, with_booker: withBooker } : {}), ...(every ? { repeat_every_days: every, repeat_count: count } : {}) });
       await onDone();
     } catch (e) { setError((e as Error).message); } finally { inFlight.current = false; setBusy(false); }
   }
@@ -53,8 +63,21 @@ export function ReviewAppointment({ snap, onDone, primary = false }: { snap: Sna
       <div className="review-pair"><label htmlFor={`${id}-type`}>{t("Visit type", "نوع الزيارة")}<select id={`${id}-type`} value={domain} onChange={(e) => setDomain(e.target.value)}>{[["medical", "Medical", "طبي"], ["legal", "Legal", "قانوني"], ["government", "Government", "حكومي"], ["education", "Education", "تعليمي"], ["other", "Other", "أخرى"]].map(([v, en, ar]) => <option key={v} value={v}>{t(en, ar)}</option>)}</select></label>
       <label htmlFor={`${id}-language`}>{t("Sign language", "لغة الإشارة")}<select id={`${id}-language`} value={language} onChange={(e) => setLanguage(e.target.value)}>{[["UAE Sign Language", "Emirati Sign Language", "لغة الإشارة الإماراتية"], ["ASL", "American Sign Language (ASL)", "لغة الإشارة الأمريكية (ASL)"], ["International Sign", "International Sign", "الإشارة الدولية"]].map(([v, en, ar]) => <option key={v} value={v}>{t(en, ar)}</option>)}</select></label></div>
     </fieldset>
-    <fieldset className="review-group"><legend><UserRound size={16} aria-hidden />{primary ? t("You", "أنت") : t("Resident", "طالب الخدمة")}</legend>
-      <label htmlFor={`${id}-name`}><span>{primary ? t("Your name", "اسمك") : t("Resident name", "اسم طالب الخدمة")} <small className="optional-hint">{t("optional", "اختياري")}</small></span><input id={`${id}-name`} name="name" autoComplete={primary ? "given-name" : "off"} dir="auto" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder={primary ? t("So the interpreter can find you", "ليتعرّف عليك المترجم") : undefined} /></label>
+    {primary && <fieldset className="review-group"><legend><Repeat size={16} aria-hidden />{t("Repeat", "التكرار")}</legend>
+      <div className="review-pair"><label htmlFor={`${id}-every`}>{t("How often", "كم مرة")}<select id={`${id}-every`} value={every} onChange={(e) => setEvery(Number(e.target.value) as 0 | 7 | 14)}><option value={0}>{t("Just this visit", "هذه الزيارة فقط")}</option><option value={7}>{t("Every week", "كل أسبوع")}</option><option value={14}>{t("Every 2 weeks", "كل أسبوعين")}</option></select></label>
+      {every > 0 && <label htmlFor={`${id}-count`}>{t("Number of visits", "عدد الزيارات")}<input id={`${id}-count`} type="number" min={2} max={12} value={count} onChange={(e) => setCount(Math.max(2, Math.min(12, Number(e.target.value) || 2)))} /></label>}</div>
+      {visits.length > 0 && <p className="small muted review-series">{t(`${visits.length} visits, each booked and matched on its own: `, `${visits.length} زيارات، تُحجز وتُطابق كل منها على حدة: `)}{visits.map(fmtDay).join(" · ")}</p>}
+    </fieldset>}
+    <fieldset className="review-group"><legend><UserRound size={16} aria-hidden />{primary ? t("Who is this for?", "لمن هذا الموعد؟") : t("Resident", "طالب الخدمة")}</legend>
+      {primary && <div className="composer-modes review-for" role="group" aria-label={t("Who is this for?", "لمن هذا الموعد؟")}>
+        {[false, true].map(v => <button key={String(v)} type="button" aria-pressed={forOther === v} onClick={() => setForOther(v)}><span>{v ? t("Someone else", "شخص آخر") : t("Me", "أنا")}</span></button>)}
+      </div>}
+      {primary && forOther && <div className="review-pair">
+        <label htmlFor={`${id}-attendee`}><span>{t("Their name", "اسمه")}</span><input id={`${id}-attendee`} dir="auto" maxLength={60} value={attendee} onChange={(e) => setAttendee(e.target.value)} placeholder={t("Who the interpreter will meet", "من سيقابله المترجم")} /></label>
+        <label htmlFor={`${id}-relation`}>{t("They are your", "صلته بك")}<select id={`${id}-relation`} value={relation} onChange={(e) => setRelation(e.target.value)}>{[["child", "Child", "ابن أو ابنة"], ["parent", "Parent", "أحد الوالدين"], ["spouse", "Husband or wife", "زوج أو زوجة"], ["relative", "Relative", "قريب"], ["friend", "Friend", "صديق"], ["other", "Someone I support", "شخص أدعمه"]].map(([v, en, ar]) => <option key={v} value={v}>{t(en, ar)}</option>)}</select></label>
+        <label className="review-check"><input type="checkbox" checked={withBooker} onChange={(e) => setWithBooker(e.target.checked)} />{t("I will be there too", "سأكون حاضراً أيضاً")}</label>
+      </div>}
+      <label htmlFor={`${id}-name`}><span>{primary ? (forOther ? t("Your name (booking for them)", "اسمك (تحجز عنه)") : t("Your name", "اسمك")) : t("Resident name", "اسم طالب الخدمة")} <small className="optional-hint">{t("optional", "اختياري")}</small></span><input id={`${id}-name`} name="name" autoComplete={primary ? "given-name" : "off"} dir="auto" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder={primary ? t("So the interpreter can find you", "ليتعرّف عليك المترجم") : undefined} /></label>
     </fieldset>
     {/* Sticky, so Confirm stays in view however long the form gets. */}
     <div className="review-actions">

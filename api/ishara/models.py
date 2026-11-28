@@ -30,6 +30,12 @@ class Appointment(BaseModel):
     notes: str = ""
     assumed: list = Field(default_factory=list)  # fields the agent had to guess
     source: Literal["llm", "rules"] = "rules"
+    attendee: str = ""  # booked for someone else: who the interpreter meets
+    relation: str = ""
+    with_booker: bool = False
+    series_id: str = ""  # repeat visits share a series
+    series_index: int = 0
+    series_total: int = 0
 
 
 class RequestIn(BaseModel):
@@ -58,11 +64,16 @@ class ApprovalIn(BaseModel):
     duration_min: int = Field(ge=5, le=480, strict=True)
     domain: Domain
     language: Literal["UAE Sign Language", "ASL", "International Sign"]
+    attendee: str = Field(default="", max_length=60)
+    relation: Literal["", "child", "parent", "spouse", "relative", "friend", "other"] = ""
+    with_booker: bool = False
 
 
 class ReviewIn(ApprovalIn):
     """What the review form sends: the approved details plus the name, now asked for here."""
     requester_name: Optional[str] = Field(default=None, max_length=60)
+    repeat_every_days: Optional[Literal[7, 14]] = None
+    repeat_count: int = Field(default=1, ge=1, le=12)
 
     @field_validator("area")
     @classmethod

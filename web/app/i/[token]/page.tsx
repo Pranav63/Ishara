@@ -53,6 +53,8 @@ export default function InterpreterPage({ params }: { params: Promise<{ token: s
             return (
               <m.article key={offer.id} className="card" layout initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 320, damping: 28 }}>
                 <h2>{a.entity}</h2>
+                {a.attendee && <p className="small"><strong>{t(`Meet ${a.attendee}`, `قابل ${a.attendee}`)}</strong>{request.requester_name ? t(`, booked by ${request.requester_name}`, `، حجز بواسطة ${request.requester_name}`) : ""}</p>}
+                {(a.series_total ?? 0) > 1 && <p className="small muted">{t(`Visit ${a.series_index} of ${a.series_total} in a repeating booking`, `الزيارة ${a.series_index} من ${a.series_total} في حجز متكرر`)}</p>}
                 <p className="muted">{when(a.starts_at)}</p>
                 <p className="muted small">{languageName(a.language, lang)}, {offer.travel_min} {t("min from you", "دقيقة من موقعك")}</p>
                 {offer.status === "pending" && (

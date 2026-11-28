@@ -319,7 +319,7 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
 
     @app.post("/api/r/{token}/approve")
     def approve(token: str, body: ReviewIn) -> dict:
-        return d.approve(token, body, body.requester_name)
+        return d.approve(token, body, body.requester_name, body.repeat_every_days, body.repeat_count)
 
     @app.get("/api/escalations", dependencies=[Depends(operator)])
     def escalations() -> list:

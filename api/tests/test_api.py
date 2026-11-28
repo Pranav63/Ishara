@@ -157,3 +157,19 @@ def test_requester_can_delete_their_request(cfg):
         assert c.get(f"/api/requests/{snap['id']}").status_code == 404
         assert c.delete(f"/api/r/{snap['token']}").status_code == 404
         assert c.delete("/api/r/not-a-token").status_code == 404
+
+
+def test_booking_for_someone_else_and_weekly_repeats(cfg):
+    with TestClient(create_app(cfg)) as c:
+        snap = c.post("/api/requests", json={"text": MEDICAL}).json()
+        a = snap["appointment"]
+        body = {k: a[k] for k in ("entity", "area", "starts_at", "duration_min", "domain", "language")}
+        far = {**body, "repeat_every_days": 14, "repeat_count": 12, "starts_at": a["starts_at"] + 250 * 86400}
+        assert c.post(f"/api/r/{snap['token']}/approve", json=far).status_code == 409  # would run past a year
+        out = c.post(f"/api/r/{snap['token']}/approve", json={**body, "requester_name": "Layla", "attendee": "Noor", "relation": "child", "with_booker": True, "repeat_every_days": 7, "repeat_count": 4}).json()
+        assert out["appointment"]["attendee"] == "Noor" and out["appointment"]["series_total"] == 4
+        series = c.get(f"/api/r/{snap['token']}").json()["series"]
+        assert len(series) == 4 and [round((s["starts_at"] - a["starts_at"]) / 86400) for s in series] == [0, 7, 14, 21]
+        assert all(s["status"] in ("dispatching", "escalated") for s in series)
+        later = c.get(f"/api/r/{series[2]['token']}").json()
+        assert later["appointment"]["series_index"] == 3 and later["appointment"]["attendee"] == "Noor" and later["requester_name"] == "Layla"

@@ -9,6 +9,12 @@ export interface Appointment {
   language: string;
   assumed: string[];
   source: "llm" | "rules";
+  attendee?: string;
+  relation?: string;
+  with_booker?: boolean;
+  series_id?: string;
+  series_index?: number;
+  series_total?: number;
 }
 
 export interface Interp {
@@ -73,6 +79,7 @@ export interface Snapshot {
   created_at: number;
   requester_name: string;
   requester_contact?: { name: string; email: string | null; phone: string | null } | null;
+  series?: { token: string; status: Status; starts_at: number }[];
   message: string;
   appointment: Appointment;
   assigned: Interp | null;

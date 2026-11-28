@@ -1203,7 +1203,7 @@ test("the first screen asks who you are, and a resident signs up with a name and
   await page.getByLabel("Your name").fill("Layla");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page.getByText("Add a mobile number or an email", { exact: false })).toBeVisible();
-  await page.getByLabel("Mobile (for SMS or WhatsApp)").fill("+971 50 123 4567");
+  await page.getByRole("textbox", { name: /^Mobile/ }).fill("050 123 4567");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page).toHaveURL(/\/book$/);
   expect(saved).toEqual({ name: "Layla", phone: "+971 50 123 4567" });
@@ -1219,4 +1219,40 @@ test("the welcome screen works on a phone, and talking now needs no account", as
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("button", { name: /Need to talk right now/ }).click();
   await expect(page.locator("dialog.bridge")).toBeVisible();
+});
+
+test("a resident books weekly visits for their child and the series is shown", async ({ page }) => {
+  let approved = false, payload: Record<string, unknown> = {};
+  const series = [0, 7, 14].map((d, i) => ({ token: i ? `series-${i}` : "preview-token", status: "dispatching", starts_at: request.appointment.starts_at + d * 86400 }));
+  await page.route("**/api/r/preview-token", route => route.fulfill({ json: approved
+    ? { ...request, status: "dispatching", appointment: { ...request.appointment, attendee: "Noor", relation: "child", with_booker: true, series_id: "S-1", series_index: 1, series_total: 3 }, series }
+    : { ...request, status: "reviewing" } }));
+  await page.route("**/api/places", route => route.fulfill({ json: { "Oud Metha": [25.24, 55.31] } }));
+  await page.route("**/api/r/preview-token/approve", async route => { payload = route.request().postDataJSON(); approved = true; await route.fulfill({ json: { ok: true } }); });
+  await page.goto("/r/preview-token");
+  await page.getByRole("button", { name: "Someone else", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm request", exact: true }).click();
+  await expect(page.getByText("Add the name of the person the interpreter will meet.")).toBeVisible();
+  await page.getByLabel("Their name").fill("Noor");
+  await page.getByLabel("They are your").selectOption("child");
+  await page.getByLabel("How often").selectOption("7");
+  await page.getByLabel("Number of visits").fill("3");
+  await expect(page.locator(".review-series")).toContainText("3 visits");
+  await page.getByRole("button", { name: "Confirm request", exact: true }).click();
+  await expect(page.locator(".visit-facts")).toContainText("The interpreter meets Noor · your child · you'll be there too");
+  await expect(page.locator(".visit-series li")).toHaveCount(3);
+  await expect(page.locator(".visit-series a").first()).toHaveAttribute("href", "/r/series-1");
+  expect(payload).toMatchObject({ attendee: "Noor", relation: "child", with_booker: true, repeat_every_days: 7, repeat_count: 3 });
+});
+
+test("the emergency sheet points only to official numbers and can show a message to staff", async ({ page }) => {
+  await page.goto("/book");
+  await page.getByRole("button", { name: "Emergency", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Emergency", exact: true });
+  await expect(sheet).toContainText("Ishara cannot send emergency help");
+  await expect(sheet.locator(".emergency-call")).toHaveCount(3);
+  await expect(sheet.getByRole("link", { name: /999/ })).toHaveAttribute("href", "tel:999");
+  await expect(sheet.getByRole("link", { name: "Write the text" })).toHaveAttribute("href", /^sms:5999\?body=Medical%20emergency/);
+  await sheet.getByRole("button", { name: /Show this to someone nearby/ }).click();
+  await expect(sheet.locator(".emergency-show")).toContainText("I am Deaf.");
 });
