@@ -518,7 +518,7 @@ test("landing has one box: examples cycle, the orb wakes while writing, and noth
   await page.locator(".hero h1").click();
   await expect(page.locator(".hero-orb")).not.toHaveClass(/awake/);
   await openSettings(page);
-  await page.getByLabel("Appearance", { exact: true }).selectOption("dark");
+  await page.getByRole("radio", { name: "Dark", exact: true }).check();
   await expect(page.locator(".brand")).toHaveCSS("color", "rgb(250, 250, 250)");
 });
 
@@ -690,7 +690,7 @@ for (const lang of ["en", "ar"]) {
     const menu = page.getByRole("button", { name: lang === "ar" ? "القائمة" : "Menu", exact: true });
     await expect(page.getByRole("dialog", { name: lang === "ar" ? "القائمة" : "Menu", exact: true })).toBeHidden();
     await expect(close).toBeFocused();
-    await expect(guide.locator(".how-steps li")).toHaveCount(3);
+    await expect(guide.locator(".how-steps li")).toHaveCount(5);
     await expect(guide.locator("details[open]")).toHaveCount(0);
     const questions = guide.locator(".how-questions details");
     await questions.first().locator("summary").focus();
@@ -751,7 +751,7 @@ for (const lang of ["en", "ar"]) {
     await menu.evaluate(element => element.focus());
     await expect(close).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(dialog.getByLabel(lang === "ar" ? "المظهر" : "Appearance", { exact: true })).toBeFocused();
+    await expect(dialog.getByRole("radio", { name: lang === "ar" ? "داكن" : "Dark", exact: true })).toBeFocused();
     await dialog.getByLabel(lang === "ar" ? "تقليل الحركة" : "Reduce motion", { exact: true }).check();
     await page.mouse.click(4, 4);
     await expect(dialog).toBeHidden();
@@ -775,7 +775,7 @@ test("requester settings open directly as a modal and return focus to their butt
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Display & accessibility", exact: true });
   await expect(dialog).toBeVisible();
-  await dialog.getByLabel("Appearance", { exact: true }).selectOption("dark");
+  await dialog.getByRole("radio", { name: "Dark", exact: true }).check();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
@@ -1049,7 +1049,7 @@ test("scrolling the pinned journey flips to the next chapter", async ({ page }) 
   await page.goto("/");
   const section = page.locator("#how-it-works");
   await expect(section.locator(".story-sticky")).toHaveCount(1);
-  const [top, height] = await section.evaluate(e => [e.getBoundingClientRect().top + scrollY, e.offsetHeight]);
+  const [top, height] = await section.evaluate(e => [e.getBoundingClientRect().top + scrollY, (e as HTMLElement).offsetHeight]);
   await page.evaluate(y => scrollTo(0, y), top + 20);
   await expect(section.locator(".story-chapter h3")).toHaveText("You paste the message");
   await page.evaluate(y => scrollTo(0, y), top + (height - 900) * 0.7);
@@ -1063,15 +1063,57 @@ test("menu opens the privacy and evidence pages, and evidence shows measured num
   await page.goto("/");
   await openMenu(page);
   await page.getByRole("link", { name: "Privacy", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Your privacy", exact: true })).toBeVisible();
-  await expect(page.getByText("deleted automatically 30 days after the visit", { exact: false })).toBeVisible();
-  await page.getByRole("link", { name: "See how well redaction is tested", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Evidence", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Reading messages (rules)", exact: true })).toBeVisible();
-  await expect(page.locator(".evidence-stat strong").first()).toHaveText(/^\d+(\.\d)?%$/);
-  await page.locator(".evidence-failures summary").first().click();
-  await expect(page.locator(".evidence-failures tbody tr").first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Your message, and nothing more", exact: true })).toBeVisible();
+  await expect(page.getByText("after the visit, everything is deleted", { exact: false })).toBeVisible();
+  // Who sees what: the interpreter never sees the message itself.
+  await page.getByRole("button", { name: "Interpreter", exact: true }).click();
+  await expect(page.locator(".pv-matrix li").first()).toHaveClass(/hidden/);
+  await page.getByRole("button", { name: "Coordinator", exact: true }).click();
+  await expect(page.locator(".pv-matrix li").first()).toHaveClass(/shown/);
+  await page.getByRole("link", { name: /^Redaction is tested/ }).click();
+  await expect(page).toHaveURL(/\/evidence#privacy$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Put to the test", exact: true })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Privacy" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(".ev-mask").first()).toBeVisible();
+  await page.getByRole("tab", { name: "Reading" }).click();
+  await expect(page.getByRole("heading", { name: "Reading appointment messages", exact: true })).toBeVisible();
+  await expect(page.locator(".ring-label strong .sr-only").first()).toHaveText(/^\d+(\.\d)?%$/);
+  const first = await page.locator(".ev-case .ev-msg").textContent();
+  await page.getByRole("button", { name: "Next error", exact: true }).click();
+  await expect(page.locator(".ev-case .ev-msg")).not.toHaveText(first ?? "");
+  await page.getByRole("tab", { name: "Cost" }).click();
+  await page.getByRole("slider").fill("1000");
+  await expect(page.locator(".ev-slider strong")).toHaveText("1,000");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("the hero orbit shows the journey and a tap does not move the form", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const orb = page.locator(".hero-orb");
+  await expect(orb).toHaveAttribute("aria-hidden", "true");
+  await expect(orb.locator(".orbit-node")).toHaveCount(6);
+  await expect(page.locator(".hero-words")).toContainText("for your");
+  const before = await page.locator(".hero-composer").boundingBox();
+  await orb.click();
+  await expect(page.locator(".orb-pulse")).toHaveCount(1);
+  expect(await page.locator(".hero-composer").boundingBox()).toEqual(before);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("the home page shows the measured results with links to check them", async ({ page }) => {
+  await page.goto("/");
+  const proof = page.locator(".story-proof");
+  await proof.scrollIntoViewIfNeeded();
+  await expect(proof.getByRole("heading", { name: "Put to the test" })).toBeVisible();
+  await expect(proof.locator(".proof-fact")).toHaveCount(3);
+  await expect(proof.getByRole("link", { name: "See the evidence" })).toHaveAttribute("href", "/evidence");
+  await expect(proof.getByRole("link", { name: "How your data is protected" })).toHaveAttribute("href", "/privacy");
+  const roadmap = page.getByRole("region", { name: "What comes next" });
+  await roadmap.scrollIntoViewIfNeeded();
+  await expect(roadmap.locator(".roadmap-phase")).toHaveCount(5);
+  await expect(roadmap.locator(".roadmap-phase.built")).toHaveCount(1);
 });
 
 test("a resident can delete their request after confirming", async ({ page }) => {

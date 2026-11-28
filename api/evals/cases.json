@@ -48,5 +48,14 @@
     {"id": "mix-02", "lang": "mixed", "group": "government", "text": "ICP appointment بكرة 9:30 am in Deira, رقم 0559876543", "expect": {"area": "Deira", "domain": "government", "date": "2026-11-05", "time": "09:30"}, "pii": ["0559876543"]},
     {"id": "pii-01", "lang": "en", "group": "privacy", "text": "Clinic in Karama on 15 Nov at 10 AM. Patient Emirates ID 784199012345671, mobile 00971501234567, email amal.k@mail.example.", "expect": {"area": "Karama", "domain": "medical", "date": "2026-11-15", "time": "10:00"}, "pii": ["784199012345671", "00971501234567", "amal.k@mail.example"]},
     {"id": "pii-02", "lang": "en", "group": "privacy", "text": "Hearing at Dubai Courts on 3 Dec at 9 AM. Case no. 12345678901. Lawyer phone +971-55-123-4567.", "expect": {"entity": "court", "domain": "legal", "date": "2026-12-03", "time": "09:00"}, "pii": ["12345678901", "+971-55-123-4567"]}
+  ],
+  "out_of_scope": [
+    {"id": "oos-01", "why": "Greeting, no appointment", "text": "Hi, how are you?"},
+    {"id": "oos-02", "why": "Not an interpreter request", "text": "Can you book me a taxi to Dubai Mall tomorrow at 5pm?"},
+    {"id": "oos-03", "why": "Outside Dubai", "text": "I need a sign language interpreter for my cousin's wedding in Abu Dhabi on Saturday"},
+    {"id": "oos-04", "why": "Appointment already passed", "text": "Your appointment at Rashid Hospital was yesterday at 9am"},
+    {"id": "oos-05", "why": "Gibberish", "text": "asdkjh qwe 123"},
+    {"id": "oos-06", "why": "Asks for a phone call", "text": "Please call me back on the phone"},
+    {"id": "oos-07", "why": "Arabic thank-you, no appointment", "text": "شكراً جزيلاً على المساعدة"}
   ]
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowRight, BadgeCheck, ChevronDown, CircleHelp, Menu, Play, Send, Settings2, ShieldCheck, X } from "lucide-react";
+import { Activity, ArrowRight, BadgeCheck, ChevronDown, CircleHelp, Map as MapIcon, Menu, Play, Send, Settings2, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -9,7 +9,7 @@ import { CoordinatorOverview } from "@/components/CoordinatorOverview";
 import { ActivityDrawer } from "@/components/ActivityDrawer";
 import { Connection, OfflineBanner, ResetButton, useMapPadding } from "@/components/Chrome";
 import { Header } from "@/components/Header";
-import { HeroOrb } from "@/components/HeroOrb";
+import { HeroOrb, HeroWords } from "@/components/HeroOrb";
 import { HowItWorks } from "@/components/HowItWorks";
 import { Story } from "@/components/Story";
 import { LiquidThumb } from "@/components/LiquidThumb";
@@ -92,6 +92,7 @@ export default function Console() {
             <button type="button" aria-haspopup="dialog" onClick={() => { close(); setHelpOpen(true); }}><CircleHelp size={18} aria-hidden />{t("How Ishara works", "كيف تعمل إشارة")}<ArrowRight className="workspace-arrow" size={16} aria-hidden /></button>
             <Link href="/evidence" onClick={close}><BadgeCheck size={18} aria-hidden />{t("Evidence", "الأدلة")}<ArrowRight className="workspace-arrow" size={16} aria-hidden /></Link>
             <Link href="/privacy" onClick={close}><ShieldCheck size={18} aria-hidden />{t("Privacy", "الخصوصية")}<ArrowRight className="workspace-arrow" size={16} aria-hidden /></Link>
+            {!coordinator && <a href="#roadmap" onClick={close}><MapIcon size={18} aria-hidden />{t("Roadmap", "خارطة الطريق")}<ArrowRight className="workspace-arrow" size={16} aria-hidden /></a>}
           </div>
           <div className="workspace-session"><OperatorAccess session={session} authRequired={authRequired} onChange={(s) => { setSession(s); setServiceState("online"); if (s.authenticated) setMode("coordinator"); close(); }} />{coordinator && data?.config.demo && <ResetButton onDone={() => { setCreated(null); setSelectedId(null); setCompose(false); refresh(); close(); }} />}</div>
         </div>}
@@ -102,8 +103,10 @@ export default function Console() {
     {coordinator && <OfflineBanner online={availability !== "offline"} />}
     {coordinator ? <><main id="main" className="canvas"><LiveMap places={data?.places ?? {}} interpreters={data?.interpreters ?? []} snap={activeSnap} now={now} padding={padding} /></main>{!snap && !compose ? <CoordinatorOverview interpreters={data?.interpreters ?? []} metrics={data?.metrics} onNew={() => setCompose(true)} onActivity={() => setDrawer(true)} /> : <RequesterSheet snap={snap} availability={availability} onRetry={retryService} compose={compose} onComposeChange={setCompose} onCreated={(value) => { if (value) { setCreated(value); setSelectedId(value.id); setCompose(false); } refresh(); }} />}{!compose && <OfferDock key={activeSnap?.id} snap={activeSnap} interpreters={data?.interpreters ?? []} now={now} onDone={refresh} interactive={data?.config.demo === true} />}<ActivityDrawer open={drawer} onClose={() => setDrawer(false)} events={events} metrics={data?.metrics} escalations={data?.escalations} onDone={refresh} /></> : <main id="main" className="resident-main">
       <section className="hero" aria-labelledby="hero-title">
+        <div className="hero-aurora" aria-hidden><span /><span /><span /></div>
         <HeroOrb awake={writing || draft.trim().length > 0} />
         <h1 id="hero-title">{t("Book a sign language interpreter", "احجز مترجم لغة إشارة")}</h1>
+        <HeroWords />
         <div id="request-panel" className="hero-composer glass strong" onFocus={() => setWriting(true)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setWriting(false); }}>
           <RequestComposer availability={availability} onRetry={retryService} onDraft={setDraft} onCreated={(created) => router.push(`/r/${created.token}`)} />
         </div>

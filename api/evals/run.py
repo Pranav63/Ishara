@@ -20,7 +20,7 @@ from ishara.dispatcher import Conflict, Dispatcher
 from ishara.llm import LLM
 from ishara.models import ApprovalIn
 from ishara.parser import parse_rules, refine_with_llm
-from ishara.places import PLACES
+from ishara.places import PLACES, travel_minutes
 from ishara.redact import redact
 from ishara.seed import seed
 from ishara.timefmt import DUBAI
@@ -99,7 +99,9 @@ def score_redaction(cases: list) -> dict:
                 leaks.append({"case": c["id"], "value_kind": "identifier", "left_in": clean})
             else:
                 caught += 1
-    return {"planted": planted, "caught": caught, "pct": round(100 * caught / planted, 1) if planted else None, "leaks": leaks}
+    sample = next(c["text"] for c in cases if c["id"] == "pii-02")
+    return {"planted": planted, "caught": caught, "pct": round(100 * caught / planted, 1) if planted else None, "leaks": leaks,
+            "example": {"before": sample, "after": redact(sample)[0]}}
 
 
 # ---- booking simulation ------------------------------------------------------
@@ -183,6 +185,11 @@ def simulate(n: int = 120, seed_value: int = 7) -> dict:
             p = people[final["assigned_id"]]
             row["certified_ok"] = p["certified"] or details.domain not in ("medical", "legal")
             row["language_ok"] = details.language in p["languages"]
+            # Matching quality: how far the chosen interpreter travels vs the nearest qualified one.
+            qualified = [q for q in people.values() if details.language in q["languages"] and (q["certified"] or details.domain not in ("medical", "legal"))]
+            row["travel"] = travel_minutes(p["area"], details.area)
+            row["nearest"] = min(travel_minutes(q["area"], details.area) for q in qualified)
+            row["domain_fit"] = details.domain == "other" or details.domain in p["domains"]
         rows.append(row)
 
     confirmed = [r for r in rows if r["status"] == "confirmed"]
@@ -205,9 +212,56 @@ def simulate(n: int = 120, seed_value: int = 7) -> dict:
         "cancellations": len(cancels), "recovered": sum(1 for r in cancels if r["recovered"]),
         "certified_rule_pct": round(100 * sum(r.get("certified_ok", True) for r in confirmed) / len(confirmed), 1) if confirmed else None,
         "language_rule_pct": round(100 * sum(r.get("language_ok", True) for r in confirmed) / len(confirmed), 1) if confirmed else None,
+        "matching": {
+            "median_travel_min": statistics.median(r["travel"] for r in confirmed),
+            "median_nearest_min": statistics.median(r["nearest"] for r in confirmed),
+            "within_10_min_pct": round(100 * sum(r["travel"] - r["nearest"] <= 10 for r in confirmed) / len(confirmed), 1),
+            "domain_fit_pct": round(100 * sum(r["domain_fit"] for r in confirmed) / len(confirmed), 1),
+        } if confirmed else None,
         "filled_by_language": {k: {"filled": f, "requests": t, "pct": round(100 * f / t, 1)} for k, (f, t) in by_lang.items()},
         "learning": [{"interpreter": people[i]["name"], **outcomes[i], "before": round(before[i], 3), "after": round(after[i], 3)} for i in people],
     }
+
+
+# ---- out of scope -------------------------------------------------------------
+def score_out_of_scope(items: list, now: float) -> dict:
+    """Messages that are not a Dubai interpreter booking. Nothing may be booked from them:
+    the agent must flag what it guessed and wait for the resident to confirm."""
+    cfg = replace(Settings.load(), llm_provider="none", db_path=":memory:", demo_mode=True, telegram_token="")
+    store = Store(":memory:")
+    seed(store)
+    d = Dispatcher(store, LLM(cfg), cfg, Clock(now))
+    rows = []
+    for c in items:
+        rid = d.create_request(c["text"])
+        flags = d._appt(d._req(rid)).assumed
+        offers = store.one("SELECT COUNT(*) n FROM offers WHERE request_id=?", (rid,))["n"]
+        rows.append({"case": c["id"], "why": c["why"], "text": c["text"], "flags": flags, "held_for_review": d._req(rid)["status"] == "reviewing" and offers == 0})
+    return {"cases": len(rows), "flagged": sum(bool(r["flags"]) for r in rows), "held": sum(r["held_for_review"] for r in rows), "rows": rows}
+
+
+# ---- cost ------------------------------------------------------------------------
+GROQ_PRICE = {"model": "llama-3.3-70b-versatile", "in_per_m": 0.59, "out_per_m": 0.79, "checked": "2026-11"}  # USD, groq.com/pricing
+
+
+def estimate_cost(cases: list, now: float) -> dict:
+    """Measure the prompt the AI reader would send for each message (about 4 characters a token)."""
+    sizes = []
+
+    class Probe:
+        enabled, label = True, "probe"
+
+        def json(self, system, user, schema, timeout=20):
+            sizes.append(len(system) + len(user))
+            return None
+
+    for c in cases:
+        refine_with_llm(c["text"], parse_rules(redact(c["text"])[0], now), Probe(), now)
+    tokens_in, tokens_out = round(statistics.mean(sizes) / 4), 80  # a filled JSON answer is ~60-80 tokens
+    read = tokens_in * GROQ_PRICE["in_per_m"] / 1e6 + tokens_out * GROQ_PRICE["out_per_m"] / 1e6
+    summary = 2 * (300 * GROQ_PRICE["in_per_m"] + 150 * GROQ_PRICE["out_per_m"]) / 1e6  # after-visit summary + Arabic translation
+    return {**GROQ_PRICE, "tokens_in": tokens_in, "tokens_out": tokens_out, "per_request_usd": round(read + summary, 5),
+            "per_1000_usd": round(1000 * (read + summary), 2), "hosting_usd_month": 5, "rules_usd": 0}
 
 
 # ---- report ------------------------------------------------------------------
@@ -224,9 +278,12 @@ def run() -> dict:
     return {
         "generated": datetime.now(DUBAI).strftime("%Y-%m-%d %H:%M Dubai"),
         "messages": len(cases),
+        "retention_days": cfg.retention_days,
         "reading": readers,
         "redaction": score_redaction(cases),
         "booking": simulate(),
+        "out_of_scope": score_out_of_scope(spec["out_of_scope"], now),
+        "cost": estimate_cost(cases, now),
     }
 
 
@@ -272,6 +329,14 @@ def markdown(r: dict) -> str:
             "", "**Learning:** reliability before and after the simulated month.", "",
             "| Interpreter | Accepted | Declined | No reply | Cancelled | Before | After |", "|---|---|---|---|---|---|---|"]
     out += [f"| {p['interpreter']} | {p['accepted']} | {p['declined']} | {p['missed']} | {p['cancelled']} | {p['before']} | {p['after']} |" for p in b["learning"]]
+    m = b["matching"]
+    out += ["", f"**Matching quality:** the confirmed interpreter's median travel was {m['median_travel_min']} min against {m['median_nearest_min']} min for the nearest qualified interpreter; {m['within_10_min_pct']}% were within 10 minutes of the nearest. {m['domain_fit_pct']}% had experience in the visit type."]
+    o = r["out_of_scope"]
+    out += ["", "## 4. Out-of-scope messages", "", f"Messages that are not a Dubai interpreter booking: **{o['flagged']}/{o['cases']} flagged** for the resident to check, **{o['held']}/{o['cases']} held** with no interpreter contacted until the resident confirms. Past or far-future dates are refused when confirming.", "",
+            "| Case | Why it is out of scope | What Ishara asked the resident to check |", "|---|---|---|"]
+    out += [f"| {x['case']} | {x['why']} | {', '.join(x['flags']) or '**nothing**'} |" for x in o["rows"]]
+    c = r["cost"]
+    out += ["", "## 5. Cost per request", "", f"Rules reader: ${c['rules_usd']}. AI reader ({c['model']} on Groq at ${c['in_per_m']}/M input and ${c['out_per_m']}/M output tokens, checked {c['checked']}): about {c['tokens_in']} input and {c['tokens_out']} output tokens to read a message, plus the after-visit summary, so **${c['per_request_usd']} a request (${c['per_1000_usd']} per 1,000)**. Hosting is about ${c['hosting_usd_month']} a month in total. Telegram messages are free."]
     out += ["", "## What this does not show", "",
             "- The messages are written to look real, not collected from residents. A pilot should add real, consented messages.",
             "- Interpreter behaviour in the simulation is assumed, not measured. Travel times are straight-line estimates.",

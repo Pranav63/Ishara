@@ -1,6 +1,7 @@
 {
- "generated": "2026-11-28 14:22 Dubai",
+ "generated": "2026-11-28 17:28 Dubai",
  "messages": 46,
+ "retention_days": 30,
  "reading": {
   "rules": {
    "cases": 46,
@@ -202,7 +203,11 @@
   "planted": 20,
   "caught": 20,
   "pct": 100.0,
-  "leaks": []
+  "leaks": [],
+  "example": {
+   "before": "Hearing at Dubai Courts on 3 Dec at 9 AM. Case no. 12345678901. Lawyer phone +971-55-123-4567.",
+   "after": "Hearing at Dubai Courts on 3 Dec at 9 AM. Case no. [NUMBER]. Lawyer phone [PHONE]."
+  }
  },
  "booking": {
   "requests": 120,
@@ -217,6 +222,12 @@
   "recovered": 3,
   "certified_rule_pct": 100.0,
   "language_rule_pct": 100.0,
+  "matching": {
+   "median_travel_min": 25,
+   "median_nearest_min": 20,
+   "within_10_min_pct": 72.8,
+   "domain_fit_pct": 75.7
+  },
   "filled_by_language": {
    "UAE Sign Language": {
     "filled": 91,
@@ -290,5 +301,102 @@
     "after": 0.621
    }
   ]
+ },
+ "out_of_scope": {
+  "cases": 7,
+  "flagged": 7,
+  "held": 7,
+  "rows": [
+   {
+    "case": "oos-01",
+    "why": "Greeting, no appointment",
+    "text": "Hi, how are you?",
+    "flags": [
+     "location",
+     "venue",
+     "date",
+     "time"
+    ],
+    "held_for_review": true
+   },
+   {
+    "case": "oos-02",
+    "why": "Not an interpreter request",
+    "text": "Can you book me a taxi to Dubai Mall tomorrow at 5pm?",
+    "flags": [
+     "location",
+     "venue"
+    ],
+    "held_for_review": true
+   },
+   {
+    "case": "oos-03",
+    "why": "Outside Dubai",
+    "text": "I need a sign language interpreter for my cousin's wedding in Abu Dhabi on Saturday",
+    "flags": [
+     "location",
+     "venue",
+     "time"
+    ],
+    "held_for_review": true
+   },
+   {
+    "case": "oos-04",
+    "why": "Appointment already passed",
+    "text": "Your appointment at Rashid Hospital was yesterday at 9am",
+    "flags": [
+     "date"
+    ],
+    "held_for_review": true
+   },
+   {
+    "case": "oos-05",
+    "why": "Gibberish",
+    "text": "asdkjh qwe 123",
+    "flags": [
+     "location",
+     "venue",
+     "date",
+     "time"
+    ],
+    "held_for_review": true
+   },
+   {
+    "case": "oos-06",
+    "why": "Asks for a phone call",
+    "text": "Please call me back on the phone",
+    "flags": [
+     "location",
+     "venue",
+     "date",
+     "time"
+    ],
+    "held_for_review": true
+   },
+   {
+    "case": "oos-07",
+    "why": "Arabic thank-you, no appointment",
+    "text": "شكراً جزيلاً على المساعدة",
+    "flags": [
+     "location",
+     "venue",
+     "date",
+     "time"
+    ],
+    "held_for_review": true
+   }
+  ]
+ },
+ "cost": {
+  "model": "llama-3.3-70b-versatile",
+  "in_per_m": 0.59,
+  "out_per_m": 0.79,
+  "checked": "2026-11",
+  "tokens_in": 175,
+  "tokens_out": 80,
+  "per_request_usd": 0.00076,
+  "per_1000_usd": 0.76,
+  "hosting_usd_month": 5,
+  "rules_usd": 0
  }
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { MotionConfig } from "motion/react";
-import { Contrast, Languages, Settings2, Type } from "lucide-react";
+import { m, MotionConfig } from "motion/react";
+import { Contrast, FileText, Languages, Pause, Settings2, Type, Vibrate } from "lucide-react";
 import { createContext, useContext, useEffect, useId, useState } from "react";
 import { Modal } from "@/components/ui";
 import { DEFAULTS, parsePrefs, type Prefs } from "@/lib/preferences";
@@ -60,20 +60,56 @@ export function DisplaySettingsDialog({ open, onClose }: { open: boolean; onClos
   const { prefs, update } = usePreferences();
   const { t } = useLanguage();
   const id = useId();
+  const themes: [Prefs["theme"], string][] = [["system", t("Use device setting", "حسب إعدادات الجهاز")], ["light", t("Light", "فاتح")], ["dark", t("Dark", "داكن")]];
+  const sizes = [t("Standard", "عادي"), t("Large", "كبير"), t("Largest", "الأكبر")];
+  const toggles: { key: "contrast" | "textOnly" | "reducedMotion" | "alerts"; Icon: typeof Type; label: string; hint: string; disabled?: boolean }[] = [
+    { key: "contrast", Icon: Contrast, label: t("High contrast", "تباين عالٍ"), hint: t("Stronger colours and borders, no glass effects.", "ألوان وحدود أقوى، بلا تأثيرات زجاجية.") },
+    { key: "textOnly", Icon: FileText, label: t("Text-first mode", "وضع النص أولاً"), hint: t("Keeps every update in text. Hides animation and video, with no flashing or vibration.", "يُبقي جميع التحديثات نصية ويخفي الحركة والفيديو، دون وميض أو اهتزاز.") },
+    { key: "reducedMotion", Icon: Pause, label: t("Reduce motion", "تقليل الحركة"), hint: t("Stops the orb, orbits and page transitions.", "يوقف الكرة والمدارات وانتقالات الصفحات.") },
+    { key: "alerts", Icon: Vibrate, label: t("Visual and vibration alerts", "تنبيهات مرئية واهتزازية"), hint: t("The screen flashes softly and the phone vibrates when something needs you.", "تومض الشاشة بلطف ويهتز الهاتف عندما يحتاجك شيء."), disabled: prefs.textOnly },
+  ];
+  const thumb = { type: "spring", stiffness: 420, damping: 34 } as const;
   return <Modal open={open} onClose={onClose} title={t("Display & accessibility", "العرض وإمكانية الوصول")} closeLabel={t("Close settings", "إغلاق الإعدادات")}>
     <div className="display-settings">
-    <label htmlFor={`${id}-theme`}>{t("Appearance", "المظهر")}</label>
-    <select id={`${id}-theme`} value={prefs.theme} onChange={(e) => update({ theme: e.target.value as Prefs["theme"] })}>
-      <option value="system">{t("Use device setting", "حسب إعدادات الجهاز")}</option><option value="light">{t("Light", "فاتح")}</option><option value="dark">{t("Dark", "داكن")}</option>
-    </select>
-    <div className="a11y-bar">
-      <button className="chip" onClick={() => update({ size: ((prefs.size + 1) % 3) as Prefs["size"] })} aria-label={`${t("Text size", "حجم النص")}: ${[100, 115, 130][prefs.size]}%`}><Type size={17} aria-hidden />{["A", "A+", "A++"][prefs.size]}</button>
-      <button className="chip" aria-pressed={prefs.contrast} onClick={() => update({ contrast: !prefs.contrast })}><Contrast size={17} aria-hidden />{t("High contrast", "تباين عالٍ")}</button>
-    </div>
-    <label className="setting-check"><input type="checkbox" checked={prefs.textOnly} onChange={(e) => update({ textOnly: e.target.checked })} />{t("Text-first mode", "وضع النص أولاً")}</label>
-    <p className="small muted">{t("Keeps every update in text. Hides animation and video, with no flashing or vibration.", "يُبقي جميع التحديثات نصية ويخفي الحركة والفيديو، دون وميض أو اهتزاز.")}</p>
-    <label className="setting-check"><input type="checkbox" checked={prefs.reducedMotion} onChange={(e) => update({ reducedMotion: e.target.checked })} />{t("Reduce motion", "تقليل الحركة")}</label>
-    <label className="setting-check"><input type="checkbox" checked={prefs.alerts} disabled={prefs.textOnly} onChange={(e) => update({ alerts: e.target.checked })} />{t("Visual and vibration alerts", "تنبيهات مرئية واهتزازية")}</label>
+      <div className="settings-preview" aria-hidden>
+        <span className="settings-preview-avatar">MA</span>
+        <div><strong>{t("Mariam A. is on the way", "مريم أ. في الطريق")}</strong><span>{t("Arrives 10:15 at Rashid Hospital", "تصل 10:15 إلى مستشفى راشد")}</span></div>
+        <span className="state ok">{t("Confirmed", "مؤكد")}</span>
+      </div>
+
+      <fieldset className="settings-group">
+        <legend>{t("Appearance", "المظهر")}</legend>
+        <div className="theme-tiles">{themes.map(([value, label]) => <label key={value} className={`theme-tile${prefs.theme === value ? " on" : ""}`}>
+          <input type="radio" name={`${id}-theme`} value={value} checked={prefs.theme === value} onChange={() => update({ theme: value })} />
+          <span className={`theme-swatch ${value}`} aria-hidden><i /><i /></span>
+          <span>{label}</span>
+          {prefs.theme === value && <m.span layoutId={`${id}-theme-ring`} className="theme-ring" transition={thumb} aria-hidden />}
+        </label>)}</div>
+      </fieldset>
+
+      <fieldset className="settings-group">
+        <legend>{t("Text size", "حجم النص")}</legend>
+        <div className="size-seg">{sizes.map((label, i) => <label key={label} className={prefs.size === i ? "on" : undefined}>
+          <input type="radio" name={`${id}-size`} checked={prefs.size === i} onChange={() => update({ size: i as Prefs["size"] })} />
+          {prefs.size === i && <m.span layoutId={`${id}-size-thumb`} className="seg-thumb" transition={thumb} aria-hidden />}
+          <span className="size-glyph" style={{ fontSize: 15 + i * 4 }} aria-hidden>A</span><span className="sr-only">{label}</span>
+        </label>)}</div>
+      </fieldset>
+
+      <fieldset className="settings-group">
+        <legend>{t("Language", "اللغة")}</legend>
+        <div className="size-seg">{(["en", "ar"] as const).map(value => <label key={value} className={prefs.lang === value ? "on" : undefined} lang={value}>
+          <input type="radio" name={`${id}-lang`} checked={prefs.lang === value} onChange={() => update({ lang: value })} />
+          {prefs.lang === value && <m.span layoutId={`${id}-lang-thumb`} className="seg-thumb" transition={thumb} aria-hidden />}
+          <span>{value === "en" ? "English" : "العربية"}</span>
+        </label>)}</div>
+      </fieldset>
+
+      <div className="settings-toggles">{toggles.map(({ key, Icon, label, hint, disabled }) => <label key={key} className="setting-row">
+        <span className="setting-icon" aria-hidden><Icon size={18} /></span>
+        <span className="setting-text"><span>{label}</span><small>{hint}</small></span>
+        <span className="setting-check"><input type="checkbox" checked={prefs[key]} disabled={disabled} onChange={(e) => update({ [key]: e.target.checked })} aria-label={label} /></span>
+      </label>)}</div>
     </div>
   </Modal>;
 }
