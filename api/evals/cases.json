@@ -47,12 +47,17 @@
     {"id": "mix-01", "lang": "mixed", "group": "medical", "text": "موعدك at Rashid Hospital on Sunday 2 PM, please bring الهوية", "expect": {"entity": "rashid hospital", "domain": "medical", "date": "2026-11-08", "time": "14:00"}, "pii": []},
     {"id": "mix-02", "lang": "mixed", "group": "government", "text": "ICP appointment بكرة 9:30 am in Deira, رقم 0559876543", "expect": {"area": "Deira", "domain": "government", "date": "2026-11-05", "time": "09:30"}, "pii": ["0559876543"]},
     {"id": "pii-01", "lang": "en", "group": "privacy", "text": "Clinic in Karama on 15 Nov at 10 AM. Patient Emirates ID 784199012345671, mobile 00971501234567, email amal.k@mail.example.", "expect": {"area": "Karama", "domain": "medical", "date": "2026-11-15", "time": "10:00"}, "pii": ["784199012345671", "00971501234567", "amal.k@mail.example"]},
-    {"id": "pii-02", "lang": "en", "group": "privacy", "text": "Hearing at Dubai Courts on 3 Dec at 9 AM. Case no. 12345678901. Lawyer phone +971-55-123-4567.", "expect": {"entity": "court", "domain": "legal", "date": "2026-12-03", "time": "09:00"}, "pii": ["12345678901", "+971-55-123-4567"]}
+    {"id": "pii-02", "lang": "en", "group": "privacy", "text": "Hearing at Dubai Courts on 3 Dec at 9 AM. Case no. 12345678901. Lawyer phone +971-55-123-4567.", "expect": {"entity": "court", "domain": "legal", "date": "2026-12-03", "time": "09:00"}, "pii": ["12345678901", "+971-55-123-4567"]},
+    {"id": "walk-01", "lang": "en", "group": "walk-in", "text": "I'm at DHL Al Quoz now to pick up a parcel", "expect": {"entity": "dhl", "area": "Al Quoz", "domain": "other", "date": "2026-11-04", "time": "08:30"}, "pii": []},
+    {"id": "walk-02", "lang": "en", "group": "walk-in", "text": "Walk-in: I need an interpreter right now at Emirates NBD, Deira", "expect": {"entity": "emirates nbd", "area": "Deira", "date": "2026-11-04", "time": "08:30"}, "pii": []},
+    {"id": "walk-03", "lang": "en", "group": "walk-in", "text": "Help now please, I am at the Amer centre in Al Barsha to collect my visa documents", "expect": {"entity": "amer", "area": "Al Barsha", "domain": "government", "date": "2026-11-04", "time": "08:30"}, "pii": []},
+    {"id": "walk-04", "lang": "en", "group": "walk-in", "text": "Urgent: at the pharmacy in Karama, I need an interpreter", "expect": {"area": "Karama", "date": "2026-11-04", "time": "08:30"}, "pii": []},
+    {"id": "walk-05", "lang": "ar", "group": "walk-in", "text": "أنا الآن في ديرة لاستلام مستنداتي", "expect": {"area": "Deira", "date": "2026-11-04", "time": "08:30"}, "pii": []}
   ],
   "out_of_scope": [
     {"id": "oos-01", "why": "Greeting, no appointment", "text": "Hi, how are you?"},
     {"id": "oos-02", "why": "Not an interpreter request", "text": "Can you book me a taxi to Dubai Mall tomorrow at 5pm?"},
-    {"id": "oos-03", "why": "Outside Dubai", "text": "I need a sign language interpreter for my cousin's wedding in Abu Dhabi on Saturday"},
+    {"id": "oos-03", "why": "Outside the UAE", "text": "I need a sign language interpreter for my cousin's wedding in Muscat on Saturday"},
     {"id": "oos-04", "why": "Appointment already passed", "text": "Your appointment at Rashid Hospital was yesterday at 9am"},
     {"id": "oos-05", "why": "Gibberish", "text": "asdkjh qwe 123"},
     {"id": "oos-06", "why": "Asks for a phone call", "text": "Please call me back on the phone"},

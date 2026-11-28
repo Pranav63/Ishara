@@ -1,13 +1,16 @@
 "use client";
 
 import { AnimatePresence, m } from "motion/react";
+import { Hand, Inbox } from "lucide-react";
+import Link from "next/link";
 import { use, useState } from "react";
 import { MotionRoot } from "@/components/Motion";
+import { Sparkles } from "@/components/Sparkles";
 import { ArrivalControls } from "@/components/ArrivalControls";
 import { DisplaySettings, useLanguage } from "@/components/Preferences";
 import { api } from "@/lib/api";
 import { areaName, languageName } from "@/lib/locale";
-import { clock, when } from "@/lib/format";
+import { clock, initials, when } from "@/lib/format";
 import { useLive, useNow } from "@/lib/live";
 
 export default function InterpreterPage({ params }: { params: Promise<{ token: string }> }) {
@@ -32,15 +35,16 @@ export default function InterpreterPage({ params }: { params: Promise<{ token: s
 
   return (
     <MotionRoot>
+      <Sparkles />
       <main id="main" className="phone">
-        <DisplaySettings inline />
+        <header className="requester-top glass"><Link className="brand" href="/" aria-label={t("Ishara home", "إشارة، الرئيسية")}><span className="brand-name" translate="no">Ishara</span><span lang="ar">إشارة</span></Link><div className="requester-actions"><DisplaySettings /></div></header>
         {error && <p className="error" role="alert">{t("Connection lost. These details may be out of date.", "انقطع الاتصال. قد تكون هذه التفاصيل قديمة.")}</p>}
-        <div className="card">
-          <p className="muted small">{t("Signed in as", "مسجل الدخول باسم")}</p>
-          <h1>{data.interpreter.name}</h1>
-          <p className="muted">{areaName(data.interpreter.area, lang)}</p>
-        </div>
-        {data.items.length === 0 && <div className="card"><p className="muted">{t("No offers right now. New ones appear here and stay open for a short time.", "لا توجد عروض حالياً. تظهر العروض الجديدة هنا وتبقى متاحة لوقت قصير.")}</p></div>}
+        <m.section className="card interp-hero" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+          <span className="interp-avatar" aria-hidden>{initials(data.interpreter.name)}</span>
+          <div className="interp-who"><p className="section-kicker"><Hand size={14} aria-hidden />{t("Interpreter", "مترجم")}</p><h1>{data.interpreter.name}</h1><p className="muted small">{areaName(data.interpreter.area, lang)}{data.interpreter.certified ? ` · ${t("Certified", "معتمد")}` : ""} · {Math.round(data.interpreter.reliability * 100)}% {t("reliable", "موثوقية")}</p></div>
+          <span className="state ok">{t("On call", "متاح")}</span>
+        </m.section>
+        {data.items.length === 0 && <div className="card interp-empty"><span aria-hidden><Inbox size={22} /></span><p><strong>{t("No offers right now", "لا توجد عروض حالياً")}</strong><br /><span className="muted">{t("New offers appear here and stay open for a short time. Keep this page open.", "تظهر العروض الجديدة هنا وتبقى متاحة لوقت قصير. أبقِ هذه الصفحة مفتوحة.")}</span></p></div>}
         <AnimatePresence initial={false}>
           {data.items.map(({ offer, request, briefing, arrival }) => {
             const a = request.appointment;

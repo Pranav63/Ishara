@@ -60,7 +60,7 @@ export function DubaiMap({ places, interpreters, snap, now }: { places: Places; 
   const taken: Pt[] = [...interpreters.map(pos).filter((p): p is Pt => !!p), ...(venue ? [venue] : [])];
 
   return (
-    <svg className="map" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label="Map of Dubai showing interpreters and the appointment">
+    <svg className="map" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label="Map of the UAE showing interpreters and the appointment">
       <path d={WATER} fill="var(--surface-soft)" />
       <path d={line(COAST)} fill="none" stroke="var(--line)" strokeWidth={2} />
       <path d={line(CREEK)} fill="none" stroke="var(--surface-soft)" strokeWidth={11} strokeLinecap="round" strokeLinejoin="round" />

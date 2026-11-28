@@ -147,7 +147,7 @@ export function RequestHistory({ coordinator = false, onSelect }: { coordinator?
               <label>{t("To", "إلى")}<input type="date" value={filters.to} min={filters.from || undefined} onChange={e => update("to", e.target.value)} /></label>
               <label>{t("Sort by", "الترتيب حسب")}<select aria-label={t("Sort by", "الترتيب حسب")} value={filters.sort} onChange={e => update("sort", e.target.value as HistoryFilters["sort"])}><option value="newest">{t("Newest added", "الأحدث إضافة")}</option><option value="soonest">{t("Appointment: earliest first", "الموعد: الأقرب أولاً")}</option><option value="latest">{t("Appointment: latest first", "الموعد: الأبعد أولاً")}</option></select></label>
             </div>
-            <p className="small muted">{t("Dates use Dubai time.", "التواريخ بتوقيت دبي.")}</p>
+            <p className="small muted">{t("Dates use UAE time.", "التواريخ بتوقيت الإمارات.")}</p>
           </m.div>}
         </AnimatePresence>
       </div>

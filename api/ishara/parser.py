@@ -19,7 +19,7 @@ _WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
 _DOMAINS = [
     ("legal", ["court", "courts", "police", "prosecution", "lawyer", "notary", "tribunal", "hearing"]),
     ("medical", ["hospital", "clinic", "doctor", "dr", "dha", "cardiology", "dental", "physio", "lab", "scan", "radiology", "paediatric"]),
-    ("government", ["rta", "emirates id", "icp", "visa", "immigration", "municipality", "dewa", "ministry", "licence", "license", "tasheel", "amer", "customer happiness"]),
+    ("government", ["rta", "emirates id", "icp", "visa", "immigration", "municipality", "dewa", "ministry", "licence", "license", "tasheel", "amer", "customer happiness", "typing centre", "typing center", "government office"]),
     ("education", ["school", "university", "college", "teacher", "parent", "kha"]),
 ]
 _SCHEMA = {
@@ -45,6 +45,8 @@ _ARABIC = {
     "الكرامة": "karama", "القوز": "al quoz", "جميرا": "jumeirah", "مرسى دبي": "dubai marina", "دبي مارينا": "dubai marina",
     "ابراج بحيرات جميرا": "jlt", "الخليج التجاري": "business bay", "وسط المدينة": "downtown", "البرشاء": "al barsha",
     "واحة دبي للسيليكون": "dubai silicon oasis", "مردف": "mirdif", "القصيص": "al qusais", "النهدة": "al nahda",
+    "ابوظبي": "abu dhabi", "ابو ظبي": "abu dhabi", "العين": "al ain", "الشارقة": "sharjah", "عجمان": "ajman",
+    "ام القيوين": "umm al quwain", "راس الخيمة": "ras al khaimah", "الفجيرة": "fujairah",
     "مستشفى": "hospital", "عيادة": "clinic", "طبيب": "doctor", "دكتور": "doctor", "اسنان": "dental", "اشعة": "radiology",
     "محكمة": "court", "شرطة": "police", "نيابة": "prosecution", "محامي": "lawyer", "جلسة": "hearing",
     "الهوية الاماراتية": "emirates id", "تاشيرة": "visa", "اقامة": "visa", "الجوازات": "immigration",
@@ -55,6 +57,7 @@ _ARABIC = {
     "يوليو": "july", "اغسطس": "august", "سبتمبر": "september", "اكتوبر": "october", "نوفمبر": "november", "ديسمبر": "december",
     "الاثنين": "monday", "الثلاثاء": "tuesday", "الاربعاء": "wednesday", "الخميس": "thursday", "الجمعة": "friday",
     "السبت": "saturday", "الاحد": "sunday",
+    "الان": "now", "حالا": "now",
     "بعد غد": "",  # the day after tomorrow: left unread, so the date is flagged as assumed
     "غدا": "tomorrow", "بكرة": "tomorrow", "اليوم": "today",
     "صباحا": "am", "مساء": "pm", "ظهرا": "pm", "عصرا": "pm",
@@ -145,13 +148,18 @@ def parse_rules(text: str, now: float) -> Appointment:
         area = "Bur Dubai"
         assumed.append("location")
     if not entity:
-        m = re.search(r"\bat\s+(?:the\s+)?([A-Z][\w&'.\- ]{2,45}?)(?=\s+(?:on|at|in|tomorrow|today)\b|[,.]|$)", text)
+        m = re.search(r"\bat\s+(?:the\s+)?([A-Z][\w&'.\- ]{2,45}?)(?=\s+(?:on|at|in|tomorrow|today|now|right|to|for)\b|[,.]|$)", text)
         entity = m[1].strip() if m else "Appointment venue"
         if not m:
             assumed.append("venue")
 
     day = _date(low, today)
     hm = _time(low)
+    # A walk-in ("I'm at DHL now"): no appointment time, so ask for someone within the half hour.
+    if day is None and hm is None and re.search(r"\b(right now|now|asap|as soon as possible|urgent(?:ly)?)\b", low):
+        soon = today + timedelta(minutes=30)
+        soon += timedelta(minutes=-soon.minute % 5)
+        day, hm = soon.date(), (soon.hour, soon.minute)
     if day is None:
         day = (today + timedelta(days=1)).date()
         assumed.append("date")
@@ -174,7 +182,7 @@ def refine_with_llm(text: str, base: Appointment, llm: LLM, now: float) -> Appoi
         return base
     today = datetime.fromtimestamp(now, DUBAI).strftime("%A %d %B %Y")
     system = (
-        f"Extract one appointment from the message. Today is {today} (Dubai time). Reply with JSON only, using exactly these keys: "
+        f"Extract one appointment from the message. Today is {today} (UAE time). Reply with JSON only, using exactly these keys: "
         "entity (the venue name), area, starts_at, duration_min, domain, language. "
         f"area must be one of: {', '.join(PLACES)}. starts_at is local time as YYYY-MM-DDTHH:MM, or null if "
         "missing. domain is medical, legal, government, education or other. "

@@ -13,7 +13,10 @@ How Ishara handles personal data in this prototype, and what a real pilot must a
 | Visit notes and summary | Interpreter, after the visit | Yes | Resident, coordinators | Until 30 days after the visit |
 | Agent history (offers, accepts, arrival updates) | The agent | Yes | Resident (summary), coordinators | Until 30 days after the visit |
 | Interpreter profiles | Seeded demo data (fictional), or an interpreter's sign-up | Yes | Coordinators | Until removed |
+| Resident sign-up (name, plus a mobile or an email; Google adds a verified email) | Welcome screen | Yes | The resident, coordinators (to reach them); interpreters see the name only | Until the resident deletes it |
 | Interpreter and coordinator accounts (name, email from Google) | Google sign-in at `/join` | Yes; no Google password or token is kept | The account holder, coordinators (for applications) | Until removed |
+| Screenshots and photos of messages | Resident, in the message box | **No**: read on the device; only the text the resident sends is stored, after redaction | Nobody | Never stored |
+| Location (Help now, optional) | The device | **No**: used on the device to pick the nearest area | Nobody | Never stored |
 | Server logs | Backend | Request ID and event type only; no text or names | Project owner (Railway) | Railway's log retention |
 
 ## Controls in the code

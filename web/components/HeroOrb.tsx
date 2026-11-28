@@ -137,22 +137,3 @@ export function HeroOrb({ awake }: { awake: boolean }) {
     </m.span>}</AnimatePresence>
   </m.div>;
 }
-
-// "for your hospital visit / court hearing / …": the places Ishara helps with, one at a time.
-export function HeroWords() {
-  const { t } = useLanguage();
-  const { prefs } = usePreferences();
-  const words = [t("hospital visit", "زيارة المستشفى"), t("court hearing", "جلسة المحكمة"), t("visa interview", "مقابلة التأشيرة"), t("school meeting", "اجتماع المدرسة"), t("job interview", "مقابلة العمل")];
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (prefs.reducedMotion || prefs.textOnly) return;
-    const id = setInterval(() => setI(v => (v + 1) % 5), 2600);
-    return () => clearInterval(id);
-  }, [prefs.reducedMotion, prefs.textOnly]);
-  return <p className="hero-words" aria-hidden>
-    {t("for your ", "لـ")}
-    <span className="hero-words-slot"><AnimatePresence mode="wait" initial={false}>
-      <m.span key={words[i]} className="hero-word" initial={{ opacity: 0, y: "0.6em", filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: "-0.6em", filter: "blur(8px)" }} transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1] }}>{words[i]}</m.span>
-    </AnimatePresence></span>
-  </p>;
-}

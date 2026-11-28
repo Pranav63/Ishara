@@ -72,6 +72,7 @@ export interface Snapshot {
   status: Status;
   created_at: number;
   requester_name: string;
+  requester_contact?: { name: string; email: string | null; phone: string | null } | null;
   message: string;
   appointment: Appointment;
   assigned: Interp | null;
@@ -114,5 +115,6 @@ export interface Config {
   languages?: string[];
   domains?: string[];
   google_client_id?: string | null;
+  remote_interpreter_url?: string | null;
   retention_days?: number;
 }

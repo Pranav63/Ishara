@@ -6,6 +6,7 @@ import { use, useEffect, useRef, useState } from "react";
 import { RequestHistory } from "@/components/RequestHistory";
 import { forgetRequest, rememberRequest } from "@/lib/request-history";
 import { MotionRoot } from "@/components/Motion";
+import { Sparkles } from "@/components/Sparkles";
 import Link from "next/link";
 import { AgentTimeline } from "@/components/AgentTimeline";
 import { DisplaySettings, usePreferences } from "@/components/Preferences";
@@ -132,6 +133,7 @@ export default function Requester({ params }: { params: Promise<{ token: string 
 
   return (
     <MotionRoot>
+      <Sparkles />
       <main id="main" className={root} dir={prefs.lang === "ar" ? "rtl" : "ltr"} lang={prefs.lang}>
         <AnimatePresence>
           {flash > 0 && prefs.alerts && !prefs.textOnly && !prefs.reducedMotion && (
@@ -139,7 +141,7 @@ export default function Requester({ params }: { params: Promise<{ token: string 
           )}
         </AnimatePresence>
 
-        <header className="requester-top glass"><Link className="brand" href="/" aria-label={t.home}><span className="brand-name" translate="no">Ishara</span><span lang="ar">إشارة</span></Link><div className="requester-actions"><RequestHistory /><DisplaySettings /></div></header>
+        <header className="requester-top glass"><Link className="brand" href="/book" aria-label={t.home}><span className="brand-name" translate="no">Ishara</span><span lang="ar">إشارة</span></Link><div className="requester-actions"><RequestHistory /><DisplaySettings /></div></header>
         {!historySaved && <p className="small error" role="alert">{prefs.lang === "ar" ? "تعذر حفظ الرابط في هذا المتصفح. احتفظ برابط هذه الصفحة للرجوع إلى طلبك." : "This browser could not save your link. Keep this page’s private link to return to your request."}</p>}
         {prefs.textOnly && <p className="small">{t.textHelp}</p>}
         {error && <p className="error" role="alert">{t.offline}</p>}
@@ -224,7 +226,7 @@ export default function Requester({ params }: { params: Promise<{ token: string 
             <span className="demo-badge">{ar ? "وضع العرض" : "Demo"}</span>
             <h2 id="demo-title">{data.status === "confirmed" ? (ar ? "مثّل دور المترجم في الزيارة" : "Play the interpreter on the day") : (ar ? "مثّل دور المترجم" : "Play the interpreter")}</h2>
             <p>{data.status === "confirmed" ? (ar ? "يشارك المترجم وقت وصوله ويُكمل الزيارة من هاتفه." : "The interpreter shares an arrival time and completes the visit from their phone.") : (ar ? "في الاستخدام الحقيقي يصل العرض إلى هاتف المترجم ويقبله بنفسه. لا أحد في إشارة يوافق عليه." : "In real use the offer reaches each interpreter’s phone and they accept it there. Nobody at Ishara approves it.")}</p>
-            <a className="btn primary" href={`/?coordinator=${encodeURIComponent(data.id)}`} target="_blank" rel="noopener">{ar ? "افتح هواتف المترجمين" : "Open interpreter phones"}<span className="sr-only"> ({t.newTab})</span></a>
+            <DemoPhones token={token} status={data.status} ar={ar} newTab={t.newTab} />
           </section>}
           {data.timeline && <section className="card">
             <AgentTimeline items={data.timeline} status={data.status} waitingForCoordinator={data.status === "escalated" && data.escalation?.status !== "acknowledged"} />
@@ -280,4 +282,16 @@ function StaffCard({ name, arrival, label, closeLabel, onClose }: { name: string
       <p lang="ar" dir="rtl">{ar}</p>
     </dialog>
   );
+}
+
+// Demo only: open the phone of each interpreter who has this offer, as a separate tab, to play them.
+function DemoPhones({ token, status, ar, newTab }: { token: string; status: string; ar: boolean; newTab: string }) {
+  const [phones, setPhones] = useState<{ name: string; token: string; status: string }[]>([]);
+  useEffect(() => { api.demoInterpreters(token).then(list => setPhones(Array.isArray(list) ? list : [])).catch(() => setPhones([])); }, [token, status]);
+  const live = phones.filter(p => ["pending", "accepted", "standby"].includes(p.status));
+  if (!live.length) return <p className="small muted">{ar ? "تظهر هواتف المترجمين هنا بعد إرسال العروض." : "Interpreter phones appear here once offers go out."}</p>;
+  return <ul className="demo-phones" role="list">{live.map(p => <li key={p.token}>
+    <a className="btn small" href={`/i/${p.token}`} target="_blank" rel="noopener">{ar ? `افتح هاتف ${p.name}` : `Open ${p.name}'s phone`}<span className="sr-only"> ({newTab})</span></a>
+    <span className="small muted">{p.status === "accepted" ? (ar ? "مؤكد" : "Confirmed") : p.status === "standby" ? (ar ? "احتياطي" : "Backup") : (ar ? "عرض بانتظار الرد" : "Offer waiting")}</span>
+  </li>)}</ul>;
 }

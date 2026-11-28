@@ -12,11 +12,14 @@ const request = {
   confirmation_video_url: null, remote_interpreter_url: null,
 };
 
+const resident = { role: "requester", status: "active", id: "P-TEST", name: "Test resident", email: null, phone: "+971 50 123 4567", verified: false, profile: null };
+
 async function mockService(page: Page) {
   await page.route("https://tiles.openfreemap.org/**", route => route.abort());
   await page.route("**/api/**", route => {
     const path = new URL(route.request().url()).pathname;
     const data = path === "/api/requests" && route.request().method() === "GET" ? [request] : path === "/api/operator/session" ? { authenticated: true, demo: true }
+      : path === "/api/account" ? resident
       : path === "/api/config" ? { demo: true, operator_auth_required: false, llm: "Rules only", languages: ["UAE Sign Language"], domains: ["medical"] }
       : path === "/api/metrics" ? { requests: 1, filled: 1, median_confirm_s: 2, replans: 0 }
       : path === "/api/places" ? {}
@@ -32,10 +35,9 @@ async function openMenu(page: Page, lang = "en") {
   await page.getByRole("button", { name: lang === "ar" ? "القائمة" : "Menu", exact: true }).click();
 }
 
-async function coordinatorView(page: Page, lang = "en") {
-  const coordinator = page.getByRole("button", { name: lang === "ar" ? "المنسق" : "Coordinator", exact: true });
-  await coordinator.click();
-  await expect(coordinator).toHaveAttribute("aria-pressed", "true");
+async function coordinatorView(page: Page, _lang = "en") {
+  await page.goto("/console");
+  await expect(page.locator(".console-view")).toHaveCount(1);
 }
 
 async function openSettings(page: Page, lang = "en") {
@@ -89,7 +91,7 @@ test("requester can archive, filter, restore and remove saved requests", async (
   const earlier = { ...request, id: "earlier", token: "earlier-token", status: "dispatching", appointment: { ...request.appointment, entity: "Dubai school", starts_at: Date.parse("2026-11-16T06:30:00Z") / 1000 } };
   await page.addInitScript(() => localStorage.setItem("ishara.requests", JSON.stringify(["preview-token", "earlier-token"])));
   await page.route("**/api/r/earlier-token", route => route.fulfill({ json: earlier }));
-  await page.goto("/");
+  await page.goto("/book");
   await page.getByRole("button", { name: "Requests", exact: true }).click();
   let history = page.getByRole("dialog", { name: "Your requests", exact: true });
   await expect(history.getByRole("link")).toHaveCount(2);
@@ -139,7 +141,7 @@ test("coordinator archive failures retain work and successful archives can be re
     archived = route.request().postDataJSON().archived;
     return route.fulfill({ json: { ok: true } });
   });
-  await page.goto("/");
+  await page.goto("/book");
   await coordinatorView(page);
   await page.getByRole("button", { name: "Requests", exact: true }).click();
   const history = page.getByRole("dialog", { name: "Recent requests", exact: true });
@@ -173,7 +175,7 @@ for (const lang of ["en", "ar"]) test(`request history filters fit a narrow view
     localStorage.setItem("ishara.prefs", JSON.stringify({ lang, theme: "dark", size: 2 }));
     localStorage.setItem("ishara.requests", JSON.stringify(["preview-token"]));
   }, lang);
-  await page.goto("/");
+  await page.goto("/book");
   await page.getByRole("button", { name: lang === "ar" ? "الطلبات" : "Requests", exact: true }).click();
   const history = page.getByRole("dialog");
   await history.getByRole("button", { name: lang === "ar" ? "عوامل التصفية" : "Filters", exact: true }).click();
@@ -187,7 +189,7 @@ test("requester bulk archive uses only shown rows and cancel changes nothing", a
   const school = { ...request, id: "school", token: "school-token", appointment: { ...request.appointment, entity: "Dubai school" } };
   await page.addInitScript(() => localStorage.setItem("ishara.requests", JSON.stringify(["preview-token", "school-token"])));
   await page.route("**/api/r/school-token", route => route.fulfill({ json: school }));
-  await page.goto("/");
+  await page.goto("/book");
   await page.getByRole("button", { name: "Requests", exact: true }).click();
   const history = page.getByRole("dialog", { name: "Your requests", exact: true });
   const icon = history.getByRole("button", { name: "Archive Rashid Hospital", exact: true });
@@ -224,7 +226,7 @@ test("coordinator bulk archive retains the selection on failure and submits once
     archived = true;
     return route.fulfill({ json: { ok: true } });
   });
-  await page.goto("/");
+  await page.goto("/book");
   await coordinatorView(page);
   await page.getByRole("button", { name: "Requests", exact: true }).click();
   const history = page.getByRole("dialog", { name: "Recent requests", exact: true });
@@ -245,7 +247,7 @@ test("production coordinator shows read-only interpreter responses", async ({ pa
   await page.route("**/api/config", route => route.fulfill({ json: { demo: false, operator_auth_required: true } }));
   await page.route("**/api/requests/latest", route => route.fulfill({ json: { ...request, status: "dispatching", offers: [{ id: 1, interpreter_id: "one", status: "pending", expires_at: request.now + 300, sent_at: request.now, wave: 1, reasons: ["certified"] }] } }));
   await page.route("**/api/interpreters", route => route.fulfill({ json: [{ id: "one", name: "Mariam A.", token: "private-invite" }] }));
-  await page.goto("/");
+  await page.goto("/book");
   await coordinatorView(page);
   await expect(page.locator(".dock")).toContainText("Awaiting interpreter response");
   await expect(page.locator(".dock").getByRole("button", { name: "Accept", exact: true })).toHaveCount(0);
@@ -257,7 +259,7 @@ test("coordinator can resume older pending work and polling keeps that selection
   const earlier = { ...request, id: "earlier", requester_name: "Earlier resident", status: "reviewing" };
   await page.route("**/api/requests", route => route.fulfill({ json: [request, earlier] }));
   await page.route("**/api/requests/earlier", route => route.fulfill({ json: earlier }));
-  await page.goto("/");
+  await page.goto("/book");
   await coordinatorView(page);
   await page.getByRole("button", { name: "Requests", exact: true }).click();
   const history = page.getByRole("dialog", { name: "Recent requests", exact: true });
@@ -281,7 +283,7 @@ test("repeated form submissions send one create request and a failed draft survi
     await response;
     await route.fulfill({ status: 503, json: { detail: "Please retry" } });
   });
-  await page.goto("/");
+  await page.goto("/book");
   await page.getByLabel("Paste your appointment message", { exact: true }).fill("Appointment at Rashid Hospital, 12 November at 10:30 AM");
   await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeEnabled();
   await page.locator(".request-form").evaluate(form => { (form as HTMLFormElement).requestSubmit(); (form as HTMLFormElement).requestSubmit(); });
@@ -302,7 +304,7 @@ test("offer explanations stay in the viewport and simultaneous demo actions send
   await page.route("**/api/requests/latest", route => route.fulfill({ json: { ...request, status: responded ? "confirmed" : "dispatching", offers: responded ? [] : offers } }));
   await page.route("**/api/interpreters", route => route.fulfill({ json: [{ id: "1", name: "Mariam A.", token: "one" }, { id: "2", name: "Omar K.", token: "two" }] }));
   await page.route("**/offers/*/accept", async route => { submissions++; await response; responded = true; await route.fulfill({ json: { ok: true } }); });
-  await page.goto("/");
+  await page.goto("/book");
   await coordinatorView(page);
   await page.getByRole("button", { name: "Why Mariam A.", exact: true }).click();
   const detail = page.getByRole("dialog", { name: "Why Mariam A.", exact: true });
@@ -323,10 +325,10 @@ test("offer explanations stay in the viewport and simultaneous demo actions send
 for (const lang of ["en", "ar"]) for (const size of [0, 2]) {
   test(`coordinator header reflows without collisions (${lang}, text size ${size})`, async ({ page }) => {
     await page.addInitScript(prefs => localStorage.setItem("ishara.prefs", JSON.stringify(prefs)), { lang, size, theme: "dark" });
-    await page.goto("/");
+    await page.goto("/book");
     await coordinatorView(page, lang);
     await expect(page.locator(".progress")).toBeVisible();
-    await expect(page.locator(".header-main").getByRole("button")).toHaveCount(5);
+    await expect(page.locator(".header-main").getByRole("button")).toHaveCount(3);
     for (const width of [320, 390, 768, 1024, 1181, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 1000 });
       await expect.poll(() => page.evaluate(() => {
@@ -355,7 +357,7 @@ for (const lang of ["en", "ar"]) for (const size of [0, 2]) {
 
 test("landing starts with the message form and an example can be reviewed", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/book");
   await expect(page.getByRole("link", { name: "Start a request", exact: true })).toHaveCount(0);
   await page.getByLabel("Paste your appointment message").click();
   await expect(page.getByLabel("Paste your appointment message")).toBeFocused();
@@ -372,7 +374,7 @@ test("landing starts with the message form and an example can be reviewed", asyn
 test("Arabic landing reflows at 320px and help works with a keyboard", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("ishara.prefs", JSON.stringify({ lang: "ar", size: 2, theme: "light" })));
   await page.setViewportSize({ width: 320, height: 1000 });
-  await page.goto("/");
+  await page.goto("/book");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expect(page.locator(".resident-help, .resident-questions")).toHaveCount(0);
@@ -383,13 +385,12 @@ test("Arabic landing reflows at 320px and help works with a keyboard", async ({ 
   await question.focus();
   await page.keyboard.press("Enter");
   await expect(page.locator(".how details", { hasText: "من يستخدم عرض المنسق؟" })).toHaveAttribute("open", "");
-  await expect(page.locator(".prototype-note")).toBeVisible();
 });
 
 for (const lang of ["en", "ar"]) {
   test(`landing fits desktop and phone screens (${lang})`, async ({ page }) => {
     await page.addInitScript(lang => localStorage.setItem("ishara.prefs", JSON.stringify({ lang, theme: "light" })), lang);
-    await page.goto("/");
+    await page.goto("/book");
     await page.evaluate(() => document.fonts.ready);
     for (const [width, height] of [[390, 844], [1280, 720], [1440, 900]]) {
       await page.setViewportSize({ width, height });
@@ -410,7 +411,7 @@ for (const lang of ["en", "ar"]) {
     await page.route("**/api/config", route => route.fulfill(available
       ? { json: { demo: true, operator_auth_required: false } }
       : { status: 503, json: { detail: "Unavailable" } }));
-    await page.goto("/");
+    await page.goto("/book");
     const button = page.getByRole("button", { name: lang === "ar" ? "غير متصل" : "Offline", exact: true });
     const message = page.locator("#msg");
     await expect(button).toBeDisabled();
@@ -452,7 +453,7 @@ test("form waits for the initial service check before allowing submission", asyn
     await checked;
     await route.fulfill({ json: { demo: true, operator_auth_required: false } });
   });
-  await page.goto("/");
+  await page.goto("/book");
   await page.locator("#msg").fill("Appointment at Rashid Hospital, 12 November at 10:30 AM");
   await expect(page.getByRole("button", { name: "Checking…", exact: true })).toBeDisabled();
   await page.locator(".request-form").evaluate(form => (form as HTMLFormElement).requestSubmit());
@@ -500,8 +501,8 @@ test("landing has one box: examples cycle, the orb wakes while writing, and noth
   await page.setViewportSize({ width: 1280, height: 900 });
   let reads = 0;
   await page.route("**/api/parse", route => { reads++; return route.abort(); });
-  await page.goto("/");
-  await expect(page.locator(".hero h1")).toHaveText("Book a sign language interpreter");
+  await page.goto("/book");
+  await expect(page.locator(".hero h1")).toHaveText("Book an interpreter");
   await expect(page.locator(".hero-orb")).not.toHaveClass(/awake/);
   await expect(page.getByRole("list", { name: "Works with messages from", exact: true }).getByRole("listitem")).toHaveText(["SMS", "Email", "WhatsApp"]);
   const message = page.getByLabel("Paste your appointment message");
@@ -544,7 +545,7 @@ test("visit prep saves questions on this device and offers them in conversation"
 
 test("new request shows the task, keeps extras collapsed, and Cancel preserves the draft", async ({ page }) => {
   await page.route("**/api/places", route => route.fulfill({ json: { "Oud Metha": [25.24, 55.31] } }));
-  await page.goto("/");
+  await page.goto("/book");
   await coordinatorView(page);
   await expect(page.locator('.progress [aria-current="step"]')).toHaveText("Done");
   await expect(page.locator(".map-full").getByText("Rashid Hospital", { exact: true })).toBeVisible();
@@ -575,7 +576,7 @@ test("a new submission uses its own status while the latest snapshot catches up"
   await page.route("**/api/requests/latest", route => route.fulfill({ json: latest }));
   await page.route("**/api/requests", route => route.fulfill({ json: created }));
   await page.route("**/api/requests/new-request", route => route.fulfill({ json: latest.id === created.id ? latest : created }));
-  await page.goto("/");
+  await page.goto("/book");
   await coordinatorView(page);
   await page.getByRole("button", { name: "New request", exact: true }).click();
   await page.getByLabel("Paste your appointment message").fill("Appointment at Rashid Hospital, 12 November at 10:30 AM.");
@@ -589,7 +590,7 @@ test("a new submission uses its own status while the latest snapshot catches up"
 });
 
 test("resetting a collapsed conversation leaves the new request form editable", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/book");
   await coordinatorView(page);
   await page.getByRole("button", { name: "Collapse conversation", exact: true }).click();
   await page.route("**/api/requests/latest", route => route.fulfill({ json: null }));
@@ -605,7 +606,7 @@ for (const lang of ["en", "ar"]) for (const theme of ["light", "dark"]) {
   test(`new request stays usable with enlarged text (${lang}, ${theme})`, async ({ page }) => {
     await page.addInitScript(prefs => localStorage.setItem("ishara.prefs", JSON.stringify(prefs)), { lang, theme, size: 2 });
     await page.setViewportSize({ width: 320, height: 1000 });
-    await page.goto("/");
+    await page.goto("/book");
     await coordinatorView(page, lang);
     await page.getByRole("button", { name: lang === "ar" ? "طلب جديد" : "New request", exact: true }).click();
     await page.getByLabel(lang === "ar" ? "ألصق رسالة موعدك" : "Paste your appointment message").fill("Appointment at Rashid Hospital, 12 November at 10:30 AM.");
@@ -631,7 +632,7 @@ for (const lang of ["en", "ar"]) for (const theme of ["light", "dark"]) {
 
 test("settings fit narrow screens and text-first mode keeps entry simple", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 1000 });
-  await page.goto("/");
+  await page.goto("/book");
   await coordinatorView(page);
   await page.getByRole("button", { name: "New request", exact: true }).click();
   await expect(page.locator(".sheet-head .agent-orb")).toBeVisible();
@@ -651,7 +652,7 @@ test("settings fit narrow screens and text-first mode keeps entry simple", async
 
 test("workspace menu is keyboard accessible and returns focus after actions", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/book");
   await coordinatorView(page);
   const trigger = page.getByRole("button", { name: "Menu", exact: true });
   await trigger.focus();
@@ -680,7 +681,7 @@ for (const lang of ["en", "ar"]) {
   test(`help dialog keeps the guide readable and questions accessible (${lang})`, async ({ page }) => {
     await page.addInitScript(lang => localStorage.setItem("ishara.prefs", JSON.stringify({ lang, size: 2, theme: "dark" })), lang);
     await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto("/");
+    await page.goto("/book");
     await openMenu(page, lang);
     const trigger = page.getByRole("button", { name: lang === "ar" ? "كيف تعمل إشارة" : "How Ishara works", exact: true });
     await trigger.focus();
@@ -730,7 +731,7 @@ for (const lang of ["en", "ar"]) {
   test(`settings dialog dismisses, retains preferences, and restores keyboard focus (${lang})`, async ({ page }) => {
     await page.addInitScript(lang => localStorage.setItem("ishara.prefs", JSON.stringify({ lang, size: 2, theme: "dark" })), lang);
     await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto("/");
+    await page.goto("/book");
     await openSettings(page, lang);
     const dialog = page.getByRole("dialog", { name: lang === "ar" ? "العرض وإمكانية الوصول" : "Display & accessibility", exact: true });
     const menu = page.getByRole("button", { name: lang === "ar" ? "القائمة" : "Menu", exact: true });
@@ -785,7 +786,7 @@ test("requester settings open directly as a modal and return focus to their butt
 test("demo reset stays behind confirmation and the menu retains presentation and view switching", async ({ page }) => {
   let resets = 0;
   await page.route("**/api/demo/reset", route => { resets++; return route.fulfill({ json: { ok: true } }); });
-  await page.goto("/");
+  await page.goto("/book");
   await coordinatorView(page);
   await openMenu(page);
   await expect(page.getByRole("link", { name: "Presentation", exact: true })).toHaveAttribute("href", "/stage");
@@ -798,8 +799,8 @@ test("demo reset stays behind confirmation and the menu retains presentation and
   await page.getByRole("button", { name: "Reset", exact: true }).click();
   await expect.poll(() => resets).toBe(1);
   await expect(page.getByRole("dialog", { name: "Menu", exact: true })).toBeHidden();
-  await page.getByRole("button", { name: "Requester", exact: true }).click();
-  await expect(page.locator(".hero")).toBeVisible();
+  await openMenu(page);
+  await expect(page.getByRole("link", { name: "Switch role", exact: true })).toHaveAttribute("href", "/");
 });
 
 test("coordinator sign in retains validation and sign out from the grouped menu", async ({ page }) => {
@@ -814,9 +815,9 @@ test("coordinator sign in retains validation and sign out from the grouped menu"
     if (request.method() === "DELETE") authenticated = false;
     return route.fulfill({ json: { authenticated, demo: false } });
   });
-  await page.goto("/");
-  await openMenu(page);
-  await expect(page.getByRole("button", { name: "Coordinator", exact: true })).toHaveCount(0);
+  await page.route("**/api/account", route => route.fulfill({ json: null }));
+  await page.goto("/console");
+  await expect(page).toHaveURL(/\/\?role=coordinator$/);
   await page.locator(".workspace-login summary").click();
   await page.getByLabel("Access key", { exact: true }).fill("wrong-key");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -828,8 +829,7 @@ test("coordinator sign in retains validation and sign out from the grouped menu"
   await openMenu(page);
   await expect(page.locator(".workspace-reset")).toHaveCount(0);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
-  await expect(page.locator(".hero")).toBeVisible();
-  await expect(page.getByRole("dialog", { name: "Menu", exact: true })).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1, name: "Every appointment, understood" })).toBeVisible();
   expect(authenticated).toBe(false);
 });
 
@@ -851,9 +851,9 @@ test.describe("bundled map worker", () => {
     const workers: number[] = [];
     page.on("console", message => { if (/worker failed to load/i.test(message.text())) workerErrors.push(message.text()); });
     page.on("response", response => { if (/\.mjs(?:\?|$)/.test(response.url())) workers.push(response.status()); });
-    await page.goto("/");
+    await page.goto("/book");
     await coordinatorView(page);
-    const map = page.getByRole("region", { name: "Map of Dubai with interpreters and the appointment" });
+    const map = page.getByRole("region", { name: "Map of the UAE with interpreters and the appointment" });
     await expect(map).toHaveAttribute("aria-busy", "false", { timeout: 10000 });
     await expect(map.locator("canvas")).toBeVisible();
     expect(workers).toContain(200);
@@ -863,9 +863,9 @@ test.describe("bundled map worker", () => {
 
   test("shows the offline map when the worker cannot load", async ({ page }) => {
     await page.route(/\.mjs(?:\?|$)/, route => route.abort());
-    await page.goto("/");
+    await page.goto("/book");
     await coordinatorView(page);
-    await expect(page.getByRole("img", { name: "Map of Dubai showing interpreters and the appointment", exact: true })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole("img", { name: "Map of the UAE showing interpreters and the appointment", exact: true })).toBeVisible({ timeout: 5000 });
     await expect(page.locator(".maplibregl-canvas")).toHaveCount(0);
   });
 });
@@ -882,7 +882,7 @@ for (const lang of ["en", "ar"]) {
     await page.route("**/api/escalations", route => route.fulfill({ json: supportQueue }));
     await page.route("**/api/metrics", route => route.fulfill({ json: { requests: 3, filled: 1, median_confirm_s: 12681.1, replans: 0 } }));
     await page.setViewportSize({ width: 320, height: 900 });
-    await page.goto("/");
+    await page.goto("/book");
     await coordinatorView(page, lang);
     await openMenu(page, lang);
     await page.getByRole("button", { name: lang === "ar" ? "النشاط والدعم" : "Activity & support", exact: true }).click();
@@ -920,7 +920,7 @@ test("support acknowledgment retains a failed draft and shows the saved server u
     queue = queue.map((item, index) => index ? item : { ...item, status: "acknowledged" as const, note: "Checking remote support. Call [redacted].", acknowledged_at: 1793700200 });
     return route.fulfill({ json: queue[0] });
   });
-  await page.goto("/");
+  await page.goto("/book");
   await coordinatorView(page);
   await openMenu(page);
   await page.getByRole("button", { name: "Activity & support", exact: true }).click();
@@ -951,7 +951,7 @@ for (const lang of ["en", "ar"]) {
   test(`home box works with a keyboard at 320px with large text (${lang})`, async ({ page }) => {
     await page.addInitScript(lang => localStorage.setItem("ishara.prefs", JSON.stringify({ lang, size: 2, theme: "dark" })), lang);
     await page.setViewportSize({ width: 320, height: 900 });
-    await page.goto("/");
+    await page.goto("/book");
     const example = page.getByRole("button", { name: lang === "ar" ? "جرّب مثالاً" : "Try an example", exact: true });
     await example.focus();
     await page.keyboard.press("Enter");
@@ -1039,8 +1039,8 @@ test("with reduced motion the story is a plain list and the closing button retur
   await expect(story.locator(".story-list > li")).toHaveCount(5);
   await expect(story.locator(".story-sticky")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Ready for the visit", exact: true }).locator(".ready-tile")).toHaveCount(4);
-  await page.getByRole("button", { name: "Paste your appointment", exact: true }).click();
-  await expect(page.getByLabel("Paste your appointment message")).toBeFocused();
+  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await expect(page.getByRole("button", { name: /I need an interpreter/ })).toBeFocused();
 });
 
 test("scrolling the pinned journey flips to the next chapter", async ({ page }) => {
@@ -1060,7 +1060,7 @@ test("scrolling the pinned journey flips to the next chapter", async ({ page }) 
 
 test("menu opens the privacy and evidence pages, and evidence shows measured numbers", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
+  await page.goto("/book");
   await openMenu(page);
   await page.getByRole("link", { name: "Privacy", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Your message, and nothing more", exact: true })).toBeVisible();
@@ -1090,11 +1090,11 @@ test("menu opens the privacy and evidence pages, and evidence shows measured num
 test("the hero orbit shows the journey and a tap does not move the form", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/book");
   const orb = page.locator(".hero-orb");
   await expect(orb).toHaveAttribute("aria-hidden", "true");
   await expect(orb.locator(".orbit-node")).toHaveCount(6);
-  await expect(page.locator(".hero-words")).toContainText("for your");
+  await expect(page.getByRole("group", { name: "What do you need?" }).getByRole("button")).toHaveText(["Appointment", "Help now"]);
   const before = await page.locator(".hero-composer").boundingBox();
   await orb.click();
   await expect(page.locator(".orb-pulse")).toHaveCount(1);
@@ -1140,9 +1140,8 @@ test("an interpreter signs up with Google, fills a profile and waits for approva
   await page.route("**/api/account", route => route.fulfill({ json: account }));
   await page.route("**/api/account/google", async route => { signedInAs = route.request().postDataJSON().role; account = { email: "noura@example.com", name: "Noura Saeed", role: "interpreter", status: "pending", profile: null }; await route.fulfill({ json: account }); });
   await page.route("**/api/account/profile", async route => { account = { ...(account as object), profile: { ...route.request().postDataJSON(), name: undefined } }; await route.fulfill({ json: account }); });
-  await page.goto("/join");
-  await expect(page.getByRole("heading", { level: 1, name: "Who are you?" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /I need an interpreter/ })).toHaveAttribute("href", "/");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Every appointment, understood" })).toBeVisible();
   await page.getByRole("button", { name: /I'm an interpreter/ }).click();
   await expect(page.getByRole("heading", { name: "Sign up or sign in as an interpreter" })).toBeVisible();
   await page.getByRole("button", { name: "Continue with Google" }).click();
@@ -1156,4 +1155,68 @@ test("an interpreter signs up with Google, fills a profile and waits for approva
   await expect(page.getByRole("heading", { name: "Application sent" })).toBeVisible();
   await expect(page.locator(".join-stages li.done")).toHaveCount(2);
   await expect(page.getByText("noura@example.com")).toBeVisible();
+});
+
+test("a screenshot is read on the device and fills the message box", async ({ page }) => {
+  await page.addInitScript(() => Object.assign(window, { __isharaOcr: async () => "Dubai Health: appointment at Rashid Hospital on 12 Nov at 10:30 AM" }));
+  await page.goto("/book");
+  await page.locator(".composer input[type=file]").setInputFiles({ name: "shot.png", mimeType: "image/png", buffer: Buffer.from("fake") });
+  await expect(page.getByLabel("Paste your appointment message")).toHaveValue(/Rashid Hospital on 12 Nov/);
+  await expect(page.locator("#request-scan")).toContainText("The picture never left your device");
+  await page.addInitScript(() => Object.assign(window, { __isharaOcr: async () => "" }));
+  await page.reload();
+  await page.locator(".composer input[type=file]").setInputFiles({ name: "blank.png", mimeType: "image/png", buffer: Buffer.from("fake") });
+  await expect(page.locator("#request-scan")).toContainText("No text found");
+});
+
+test("help now offers captions, a video interpreter and an interpreter in person", async ({ page }) => {
+  await page.route("**/api/config", route => route.fulfill({ json: { demo: true, operator_auth_required: false, remote_interpreter_url: "https://sanadrelay.cda.gov.ae/" } }));
+  await page.route("**/api/places", route => route.fulfill({ json: { Deira: [25.27, 55.31], "Al Quoz": [25.14, 55.23] } }));
+  let sent = "";
+  await page.route("**/api/requests", route => { sent = route.request().postDataJSON().text; return route.fulfill({ json: { ...request, token: "walk-in-token", status: "reviewing" } }); });
+  await page.route("**/api/r/walk-in-token", route => route.fulfill({ json: { ...request, token: "walk-in-token", status: "reviewing", timeline: [] } }));
+  await page.goto("/book");
+  await page.getByRole("button", { name: "Help now", exact: true }).click();
+  await expect(page.getByRole("link", { name: /Video interpreter/ })).toHaveAttribute("href", "https://sanadrelay.cda.gov.ae/");
+  await page.getByRole("button", { name: /Talk now/ }).click();
+  await expect(page.locator("dialog.bridge")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /Interpreter here/ }).click();
+  await page.getByText("Collect documents", { exact: true }).click();
+  await page.getByLabel("Place name (optional)").fill("Amer centre");
+  await page.getByRole("button", { name: "Find an interpreter now" }).click();
+  await expect(page.getByText("Choose the area you are in.")).toBeVisible();
+  await page.getByLabel("Area", { exact: true }).selectOption("Al Quoz");
+  await page.getByRole("button", { name: "Find an interpreter now" }).click();
+  await expect(page).toHaveURL(/\/r\/walk-in-token$/);
+  expect(sent).toContain("Collect documents at the typing centre at Amer centre, in Al Quoz, now");
+});
+
+test("the first screen asks who you are, and a resident signs up with a name and a mobile", async ({ page }) => {
+  let account: unknown = null, saved: Record<string, string> = {};
+  await page.route("**/api/account", route => route.fulfill({ json: account }));
+  await page.route("**/api/account/resident", async route => { saved = route.request().postDataJSON(); account = { ...resident, ...saved }; await route.fulfill({ json: account }); });
+  await page.goto("/book");
+  await expect(page).toHaveURL(/\/$/); // booking needs a resident first
+  await expect(page.getByRole("group", { name: "Who are you today?" }).getByRole("button")).toHaveCount(3);
+  await page.getByRole("button", { name: /I need an interpreter/ }).click();
+  await page.getByLabel("Your name").fill("Layla");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByText("Add a mobile number or an email", { exact: false })).toBeVisible();
+  await page.getByLabel("Mobile (for SMS or WhatsApp)").fill("+971 50 123 4567");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page).toHaveURL(/\/book$/);
+  expect(saved).toEqual({ name: "Layla", phone: "+971 50 123 4567" });
+  await openMenu(page);
+  await expect(page.locator(".workspace-account")).toContainText("Layla");
+  await expect(page.locator(".workspace-switch")).toHaveCount(0);
+});
+
+test("the welcome screen works on a phone, and talking now needs no account", async ({ page }) => {
+  await page.route("**/api/account", route => route.fulfill({ json: null }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: /Need to talk right now/ }).click();
+  await expect(page.locator("dialog.bridge")).toBeVisible();
 });

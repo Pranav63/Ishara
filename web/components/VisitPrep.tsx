@@ -21,7 +21,7 @@ export function VisitPrep({ snap, questions, onQuestions }: { snap: Snapshot; qu
   const [draft, setDraft] = useState("");
   const [shared, setShared] = useState<string | null>(null);
   const a = snap.appointment;
-  const place = `${a.entity}, ${areaName(a.area, "en")}, Dubai`;
+  const place = `${a.entity}, ${areaName(a.area, "en")}, UAE`;
 
   function addToCalendar() {
     const who = snap.assigned && (snap.status === "confirmed" || snap.status === "completed") ? `Interpreter: ${snap.assigned.name}. ` : "";

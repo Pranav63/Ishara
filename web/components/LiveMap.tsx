@@ -181,5 +181,5 @@ export function LiveMap({ places, interpreters, snap, now, padding }: { places: 
 
   if (failed) return <div className="map-full"><DubaiMap places={places} interpreters={interpreters} snap={snap} now={now} /></div>;
   // Inline position wins over maplibre-gl.css, which would otherwise collapse the container to zero height.
-  return <div ref={box} className="map-full" style={{ position: "absolute", inset: 0 }} role="region" aria-busy={!ready} aria-label={t("Map of Dubai with interpreters and the appointment", "خريطة دبي مع المترجمين والموعد")} />;
+  return <div ref={box} className="map-full" style={{ position: "absolute", inset: 0 }} role="region" aria-busy={!ready} aria-label={t("Map of the UAE with interpreters and the appointment", "خريطة الإمارات مع المترجمين والموعد")} />;
 }

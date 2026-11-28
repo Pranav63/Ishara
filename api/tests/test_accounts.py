@@ -55,3 +55,23 @@ def test_a_forged_session_cookie_is_ignored(cfg):
     with client(cfg) as c:
         c.cookies.set("ishara_account", "9999999999." + "a@b.c".encode().hex() + ".forged", path="/api")
         assert c.get("/api/account").json() is None
+
+
+def test_a_resident_signs_up_with_name_and_contact_and_their_requests_are_theirs(cfg):
+    from .conftest import MEDICAL
+    with client(cfg) as c:
+        assert c.post("/api/account/resident", json={"name": "Layla"}).status_code == 422  # no way to reach them
+        assert c.post("/api/account/resident", json={"name": "Layla", "phone": "abc"}).status_code == 422
+        acct = c.post("/api/account/resident", json={"name": "Layla", "phone": "+971 50 123 4567"}).json()
+        assert acct["role"] == "requester" and acct["phone"] == "+971 50 123 4567" and acct["verified"] is False
+        assert c.get("/api/account").json()["id"] == acct["id"]
+        snap = c.post("/api/requests", json={"text": MEDICAL}).json()
+        assert snap["requester_name"] == "Layla"
+        assert c.get(f"/api/requests/{snap['id']}").json()["requester_contact"] == {"name": "Layla", "email": None, "phone": "+971 50 123 4567"}
+        # Google adds a verified email to the same resident.
+        same = c.post("/api/account/google", json={"credential": "ok-token-xxxxxxxxxx:layla@example.com", "role": "requester"}).json()
+        assert same["id"] == acct["id"] and same["verified"] is True and same["email"] == "layla@example.com"
+        assert c.get(f"/api/r/{snap['token']}/demo-interpreters").json() == []
+        assert c.delete("/api/account/resident").json() == {"ok": True}
+        assert c.get("/api/account").json() is None
+        assert c.get(f"/api/requests/{snap['id']}").json()["requester_contact"] is None

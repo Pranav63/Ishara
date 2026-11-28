@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .places import PLACES
 
@@ -68,13 +68,30 @@ class ReviewIn(ApprovalIn):
     @classmethod
     def known_area(cls, value: str) -> str:
         if value not in PLACES:
-            raise ValueError("Choose a supported Dubai area.")
+            raise ValueError("Choose a supported area in the UAE.")
         return value
 
 
 class GoogleSignInIn(BaseModel):
     credential: str = Field(min_length=20, max_length=4096)
-    role: Literal["interpreter", "coordinator"]
+    role: Literal["requester", "interpreter", "coordinator"]
+
+
+class ResidentIn(BaseModel):
+    """A requester's details. A name, and at least one way to reach them."""
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: str = Field(min_length=2, max_length=60)
+    email: Optional[str] = Field(default=None, max_length=120, pattern=r"^$|^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    phone: Optional[str] = Field(default=None, max_length=20, pattern=r"^$|^\+?[0-9 ()-]{7,20}$")
+
+    @model_validator(mode="after")
+    def reachable(self):
+        self.email = (self.email or "").lower() or None
+        self.phone = self.phone or None
+        if not (self.email or self.phone):
+            raise ValueError("Add a mobile number or an email so a coordinator can reach you.")
+        return self
 
 
 class ProfileIn(BaseModel):

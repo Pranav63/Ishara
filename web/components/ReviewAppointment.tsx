@@ -43,10 +43,10 @@ export function ReviewAppointment({ snap, onDone, primary = false }: { snap: Sna
     {snap.appointment.assumed.length > 0 && <p className="review-note">{t("Fields marked Check were guessed.", "الحقول المعلّمة بـ«تحقق» تم استنتاجها.")}</p>}
     <fieldset className="review-group"><legend><MapPin size={16} aria-hidden />{t("Where", "المكان")}</legend>
       <div className="review-pair"><label htmlFor={`${id}-venue`}><span>{t("Appointment location", "مكان الموعد")}{guess("venue")}</span><input id={`${id}-venue`} value={entity} onChange={(e) => setEntity(e.target.value)} required minLength={2} maxLength={120} /></label>
-      <label htmlFor={`${id}-area`}><span>{t("Dubai area", "المنطقة في دبي")}{guess("location")}</span><select id={`${id}-area`} value={area} onChange={(e) => setArea(e.target.value)} required><option value="" disabled>{t("Choose an area", "اختر المنطقة")}</option>{places.map((p) => <option key={p} value={p}>{areaName(p, lang)}</option>)}</select></label></div>
+      <label htmlFor={`${id}-area`}><span>{t("Area", "المنطقة")}{guess("location")}</span><select id={`${id}-area`} value={area} onChange={(e) => setArea(e.target.value)} required><option value="" disabled>{t("Choose an area", "اختر المنطقة")}</option>{places.map((p) => <option key={p} value={p}>{areaName(p, lang)}</option>)}</select></label></div>
     </fieldset>
     <fieldset className="review-group"><legend><CalendarClock size={16} aria-hidden />{t("When", "الموعد")}</legend>
-      <div className="review-pair"><label htmlFor={`${id}-when`}><span>{t("Date & time · Dubai", "التاريخ والوقت · دبي")}{guess("date", "time")}</span><input dir="ltr" id={`${id}-when`} type="datetime-local" value={starts} onChange={(e) => setStarts(e.target.value)} required /></label>
+      <div className="review-pair"><label htmlFor={`${id}-when`}><span>{t("Date & time · UAE time", "التاريخ والوقت · بتوقيت الإمارات")}{guess("date", "time")}</span><input dir="ltr" id={`${id}-when`} type="datetime-local" value={starts} onChange={(e) => setStarts(e.target.value)} required /></label>
       <label htmlFor={`${id}-duration`}>{t("Duration (minutes)", "المدة (دقيقة)")}<input id={`${id}-duration`} type="number" min={5} max={480} required value={duration} onChange={(e) => setDuration(Number(e.target.value))} /></label></div>
     </fieldset>
     <fieldset className="review-group"><legend><Hand size={16} aria-hidden />{t("Interpreter", "المترجم")}</legend>

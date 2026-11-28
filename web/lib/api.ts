@@ -4,7 +4,7 @@ import type { HistoryEntry, HistoryFilters } from "./request-history";
 export const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 export type OperatorSession = { authenticated: boolean; demo: boolean };
 export type Profile = { languages: string[]; domains: string[]; certified: boolean; area: string };
-export type Account = { email: string; name: string; role: "interpreter" | "coordinator"; status: "pending" | "active"; profile: Profile | null; interpreter_token?: string };
+export type Account = { email: string | null; name: string; role: "requester" | "interpreter" | "coordinator"; status: "pending" | "active"; profile: Profile | null; interpreter_token?: string; id?: string; phone?: string | null; verified?: boolean };
 export type Application = { email: string; name: string; profile: Profile };
 export type Escalation = { request_id: string; status: "pending" | "acknowledged"; requester_name?: string; created_at: number; acknowledged_at: number | null; note: string | null };
 
@@ -58,6 +58,9 @@ export const api = {
   account: () => call<Account | null>("/api/account"),
   googleSignIn: (credential: string, role: Account["role"]) => post<Account>("/api/account/google", { credential, role }),
   saveProfile: (profile: Profile & { name: string }) => post<Account>("/api/account/profile", profile),
+  saveResident: (details: { name: string; email?: string; phone?: string }) => post<Account>("/api/account/resident", details),
+  forgetResident: () => call<{ ok: boolean }>("/api/account/resident", { method: "DELETE" }),
+  demoInterpreters: (token: string) => call<{ name: string; token: string; status: string }[]>(`/api/r/${token}/demo-interpreters`),
   signOut: () => call<{ ok: boolean }>("/api/account", { method: "DELETE" }),
   applications: () => call<Application[]>("/api/applications"),
   approveApplication: (email: string) => post<{ email: string; status: string }>(`/api/applications/${encodeURIComponent(email)}/approve`),

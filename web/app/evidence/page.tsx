@@ -149,7 +149,7 @@ function Scope({ t }: { t: T }) {
     ["No interpreter accepts", "لم يقبل أي مترجم", "A coordinator is alerted and you are told.", "يُنبَّه المنسق وتُبلَّغ أنت."],
     ["The interpreter cancels", "اعتذر المترجم", "The next best interpreter is offered the job.", "يُعرض العمل على المترجم التالي الأنسب."],
     ["The date is past or over a year away", "التاريخ مضى أو بعد أكثر من سنة", "Refused when you confirm. You choose a new time.", "يُرفض عند التأكيد وتختار وقتاً جديداً."],
-    ["The place is outside supported areas", "المكان خارج المناطق المدعومة", "You pick a supported Dubai area before anything is sent.", "تختار منطقة مدعومة في دبي قبل إرسال أي شيء."],
+    ["The place is outside supported areas", "المكان خارج المناطق المدعومة", "You pick a supported area in the UAE before anything is sent.", "تختار منطقة مدعومة في دبي قبل إرسال أي شيء."],
   ];
   return <>
     <h2>{t("When it is not a booking", "عندما لا يكون حجزاً")}</h2>

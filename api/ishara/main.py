@@ -20,7 +20,7 @@ from .config import Settings
 from .db import Store
 from .dispatcher import Conflict, Dispatcher, NotFound
 from .llm import LLM
-from .models import AcknowledgeIn, ArchiveIn, ArchiveManyIn, ArrivalIn, CompleteIn, GoogleSignInIn, OperatorLoginIn, PreviewIn, ProfileIn, RequestIn, RequestStatus, ReviewIn
+from .models import AcknowledgeIn, ArchiveIn, ArchiveManyIn, ArrivalIn, CompleteIn, GoogleSignInIn, OperatorLoginIn, PreviewIn, ProfileIn, RequestIn, RequestStatus, ResidentIn, ReviewIn
 from .parser import parse_rules
 from .redact import redact
 from .places import PLACES
@@ -107,14 +107,15 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
         response.delete_cookie("ishara_operator", path="/api")
         return {"ok": True}
 
-    # ---- Google sign-in for interpreters and coordinators ----
+    # ---- Accounts: residents (Google or name and contact), interpreters and coordinators (Google) ----
     accounts = Accounts(store, set(cfg.coordinator_emails), cfg.demo_mode)
     # Without SESSION_SECRET, sessions last until the server restarts.
     session_key = (cfg.session_secret or secrets.token_hex(32)).encode()
     app.state.verify_google = verify_google  # tests swap this for a fake
 
-    def account_cookie(email: str) -> str:
-        expires, who = str(int(time.time()) + 30 * 86400), email.encode().hex()
+    def account_cookie(subject: str) -> str:
+        """subject is a staff email, or res:<id> for a resident."""
+        expires, who = str(int(time.time()) + 30 * 86400), subject.encode().hex()
         return f"{expires}.{who}.{hmac.new(session_key, f'{expires}.{who}'.encode(), hashlib.sha256).hexdigest()}"
 
     def signed_in(request: Request) -> Optional[dict]:
@@ -124,9 +125,14 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
         if not (expires.isdigit() and int(expires) > time.time() and secrets.compare_digest(signed.encode(), expected.encode())):
             return None
         try:
-            return accounts.get(bytes.fromhex(who).decode())
+            subject = bytes.fromhex(who).decode()
         except ValueError:
             return None
+        return accounts.resident(subject[4:]) if subject.startswith("res:") else accounts.get(subject)
+
+    def set_account(response: Response, acct: dict) -> None:
+        subject = f"res:{acct['id']}" if acct["role"] == "requester" else acct["email"]
+        response.set_cookie("ishara_account", account_cookie(subject), max_age=30 * 86400, httponly=True, secure=cfg.operator_cookie_secure, samesite="lax", path="/api")
 
     def me(request: Request) -> dict:
         acct = signed_in(request)
@@ -135,17 +141,22 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
         return acct
 
     @app.post("/api/account/google")
-    def google_sign_in(body: GoogleSignInIn, response: Response) -> dict:
+    def google_sign_in(body: GoogleSignInIn, request: Request, response: Response) -> dict:
         if not cfg.google_client_id:
             raise HTTPException(503, "Google sign-in is not set up.")
         try:
             who = app.state.verify_google(body.credential, cfg.google_client_id)
-            acct = accounts.sign_in(who, body.role)
+            if body.role == "requester":
+                current = signed_in(request)
+                rid = current["id"] if current and current["role"] == "requester" else None
+                acct = accounts.save_resident(rid, (current or {}).get("name") or who["name"], who["email"], None, verified=True)
+            else:
+                acct = accounts.sign_in(who, body.role)
         except ValueError as e:
             raise HTTPException(401, str(e))
         except PermissionError as e:
             raise HTTPException(403, str(e))
-        response.set_cookie("ishara_account", account_cookie(acct["email"]), max_age=30 * 86400, httponly=True, secure=cfg.operator_cookie_secure, samesite="lax", path="/api")
+        set_account(response, acct)
         if acct["role"] == "coordinator":  # coordinators also get the operator session the console uses
             expires = str(int(time.time()) + 12 * 3600)
             response.set_cookie("ishara_operator", f"{expires}.{signature(expires)}", max_age=12 * 3600, httponly=True, secure=cfg.operator_cookie_secure, samesite="lax", path="/api")
@@ -155,6 +166,27 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
     @app.get("/api/account")
     def account(request: Request) -> Optional[dict]:
         return signed_in(request)
+
+    @app.post("/api/account/resident")
+    def save_resident(body: ResidentIn, request: Request, response: Response) -> dict:
+        current = signed_in(request)
+        mine = current if current and current["role"] == "requester" else None
+        try:
+            # A verified Google email stays; a typed one can change.
+            acct = accounts.save_resident(mine["id"] if mine else None, body.name, None if mine and mine["verified"] else body.email, body.phone)
+        except ValueError as e:
+            raise HTTPException(409, str(e))
+        set_account(response, acct)
+        return acct
+
+    @app.delete("/api/account/resident")
+    def forget_resident(request: Request, response: Response) -> dict:
+        acct = me(request)
+        if acct["role"] != "requester":
+            raise HTTPException(403, "Only residents can delete their details here.")
+        accounts.forget_resident(acct["id"])
+        response.delete_cookie("ishara_account", path="/api")
+        return {"ok": True}
 
     @app.delete("/api/account")
     def sign_out(response: Response) -> dict:
@@ -208,7 +240,7 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
 
     @app.get("/api/config")
     def config() -> dict:
-        return {"llm": llm.label, "offer_ttl_s": cfg.offer_ttl_s, "demo": cfg.demo_mode, "telegram": tg.username or None, "operator_auth_required": not cfg.demo_mode or bool(cfg.operator_key), "retention_days": cfg.retention_days, "google_client_id": cfg.google_client_id or None}
+        return {"llm": llm.label, "offer_ttl_s": cfg.offer_ttl_s, "demo": cfg.demo_mode, "telegram": tg.username or None, "operator_auth_required": not cfg.demo_mode or bool(cfg.operator_key), "retention_days": cfg.retention_days, "google_client_id": cfg.google_client_id or None, "remote_interpreter_url": cfg.remote_interpreter_url or None}
 
     @app.get("/api/interpreters", dependencies=[Depends(operator)])
     def interpreters() -> list:
@@ -234,8 +266,13 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
         return {**parse_rules(clean, d.clock()).model_dump(), "hidden": hidden}
 
     @app.post("/api/requests")
-    def create(body: RequestIn) -> dict:
-        return d.snapshot(d.create_request(body.text, body.requester_name), ops=False)
+    def create(body: RequestIn, request: Request) -> dict:
+        acct = signed_in(request)
+        resident = acct if acct and acct["role"] == "requester" else None
+        rid = d.create_request(body.text, body.requester_name or (resident["name"] if resident else ""))
+        if resident:
+            accounts.own(rid, resident["id"])
+        return d.snapshot(rid, ops=False)
 
     @app.get("/api/requests", dependencies=[Depends(operator)])
     def requests(archived: bool = False, q: str = Query(default="", max_length=120), status: Optional[RequestStatus] = None, date_from: Optional[date] = None, date_to: Optional[date] = None, sort: Literal["newest", "soonest", "latest"] = "newest") -> list:
@@ -261,7 +298,15 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
 
     @app.get("/api/requests/{rid}", dependencies=[Depends(operator)])
     def get_request(rid: str) -> dict:
-        return d.snapshot(rid)
+        return {**d.snapshot(rid), "requester_contact": accounts.owner_of(rid)}
+
+    # Demo only: the phones of the interpreters offered this request, so one person can play each role.
+    @app.get("/api/r/{token}/demo-interpreters")
+    def demo_interpreters(token: str) -> list:
+        if not cfg.demo_mode:
+            raise HTTPException(404, "Not found.")
+        rows = store.q("SELECT i.name, i.token, o.status FROM offers o JOIN interpreters i ON i.id=o.interpreter_id JOIN requests r ON r.id=o.request_id WHERE r.token=? ORDER BY o.id", (token,))
+        return [{"name": r["name"], "token": r["token"], "status": r["status"]} for r in rows]
 
     @app.get("/api/r/{token}")
     def requester(token: str) -> dict:

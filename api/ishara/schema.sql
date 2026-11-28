@@ -107,3 +107,17 @@ CREATE TABLE IF NOT EXISTS accounts (
   interpreter_id TEXT UNIQUE REFERENCES interpreters(id),
   created_at     REAL NOT NULL
 );
+
+-- Residents who request interpreters. Google sign-in verifies the email; a typed contact is not verified.
+CREATE TABLE IF NOT EXISTS residents (
+  id         TEXT PRIMARY KEY,
+  name       TEXT NOT NULL,
+  email      TEXT UNIQUE,
+  phone      TEXT,
+  verified   INTEGER NOT NULL DEFAULT 0,
+  created_at REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS request_owners (
+  request_id  TEXT PRIMARY KEY REFERENCES requests(id) ON DELETE CASCADE,
+  resident_id TEXT NOT NULL REFERENCES residents(id) ON DELETE CASCADE
+);

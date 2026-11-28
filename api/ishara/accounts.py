@@ -35,6 +35,41 @@ class Accounts:
     def __init__(self, store: Store, coordinator_emails: set, demo: bool) -> None:
         self.store, self.coordinators, self.demo = store, coordinator_emails, demo
 
+    # ---- residents ----
+    def resident(self, rid: str):
+        row = self.store.one("SELECT * FROM residents WHERE id=?", (rid,))
+        return {"role": "requester", "status": "active", "id": row["id"], "name": row["name"], "email": row["email"], "phone": row["phone"], "verified": bool(row["verified"]), "profile": None} if row else None
+
+    def save_resident(self, rid, name: str, email, phone, verified: bool = False) -> dict:
+        """Create or update a resident. A verified (Google) email links to the same resident on any device."""
+        with self.store.tx():
+            if rid is None and email and (row := self.store.one("SELECT id FROM residents WHERE email=?", (email,))):
+                rid = row["id"]
+            if rid and self.store.one("SELECT 1 FROM residents WHERE id=?", (rid,)):
+                clash = email and self.store.one("SELECT 1 FROM residents WHERE email=? AND id<>?", (email, rid))
+                if clash:
+                    raise ValueError("This email is already used by another resident. Sign in with Google to use it.")
+                self.store.x("UPDATE residents SET name=?, email=COALESCE(?, email), phone=COALESCE(?, phone), verified=MAX(verified, ?) WHERE id=?", (name, email, phone, int(verified), rid))
+            else:
+                if email and self.store.one("SELECT 1 FROM residents WHERE email=?", (email,)):
+                    raise ValueError("This email is already used by another resident. Sign in with Google to use it.")
+                rid = "P-" + secrets.token_hex(6).upper()
+                self.store.x("INSERT INTO residents(id, name, email, phone, verified, created_at) VALUES (?,?,?,?,?,?)", (rid, name, email, phone, int(verified), time.time()))
+        return self.resident(rid)
+
+    def forget_resident(self, rid: str) -> None:
+        with self.store.tx():
+            self.store.x("DELETE FROM residents WHERE id=?", (rid,))
+
+    def own(self, request_id: str, rid: str) -> None:
+        with self.store.tx():
+            self.store.x("INSERT OR IGNORE INTO request_owners(request_id, resident_id) VALUES (?,?)", (request_id, rid))
+
+    def owner_of(self, request_id: str):
+        row = self.store.one("SELECT r.name, r.email, r.phone FROM request_owners o JOIN residents r ON r.id=o.resident_id WHERE o.request_id=?", (request_id,))
+        return dict(row) if row else None
+
+    # ---- interpreters and coordinators ----
     def get(self, email: str):
         row = self.store.one("SELECT * FROM accounts WHERE email=?", (email,))
         if not row:
@@ -62,7 +97,7 @@ class Accounts:
         if not acct or acct["role"] != "interpreter":
             raise PermissionError("Only interpreters have a profile.")
         if profile["area"] not in PLACES:
-            raise ValueError("Choose a supported Dubai area.")
+            raise ValueError("Choose a supported area in the UAE.")
         with self.store.tx():
             self.store.x("UPDATE accounts SET name=?, profile=? WHERE email=?", (profile.pop("name"), json.dumps(profile), email))
         return self.get(email)

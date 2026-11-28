@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Ishara",
     short_name: "Ishara",
-    description: "Sign language interpreters for any appointment in Dubai.",
+    description: "Sign language interpreters for any appointment in the UAE.",
     start_url: "/",
     display: "standalone",
     background_color: "#f7f7f5",

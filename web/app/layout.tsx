@@ -6,7 +6,7 @@ import { PreferencesProvider } from "@/components/Preferences";
 export const metadata: Metadata = {
   title: "Ishara | إشارة",
   referrer: "no-referrer",
-  description: "Finds a sign language interpreter for any appointment in Dubai, and replaces them if they cancel.",
+  description: "Finds a sign language interpreter for any appointment in the UAE, and replaces them if they cancel.",
 };
 export const viewport: Viewport = { themeColor: "#f7f7f5", width: "device-width", initialScale: 1 };
 

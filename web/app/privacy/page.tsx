@@ -42,7 +42,8 @@ export default function Privacy() {
     ["Your name, if you add one", "اسمك إن أضفته", { you: true, interpreter: true, coordinator: true }],
     ["Place, time and visit type", "المكان والوقت ونوع الزيارة", { you: true, interpreter: true, coordinator: true }],
     ["Interpreter's name and arrival time", "اسم المترجم ووقت وصوله", { you: true, interpreter: true, coordinator: true }],
-    ["Emirates ID, phone, email", "الهوية والهاتف والبريد", { you: false, interpreter: false, coordinator: false }],
+    ["Your mobile or email, from sign-up", "جوالك أو بريدك من التسجيل", { you: true, interpreter: false, coordinator: true }],
+    ["Emirates ID, phone, email inside your message", "الهوية والهاتف والبريد داخل رسالتك", { you: false, interpreter: false, coordinator: false }],
   ];
   const roleName: Record<Role, string> = { you: t("You", "أنت"), interpreter: t("Interpreter", "المترجم"), coordinator: t("Coordinator", "المنسق") };
 

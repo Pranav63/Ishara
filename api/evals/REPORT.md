@@ -1,25 +1,25 @@
 # Ishara evaluation report
 
-Generated 2026-11-28 17:28 Dubai by `python -m evals.run` (from `api/`). The numbers repeat exactly on every run.
+Generated 2026-11-28 19:02 Dubai by `python -m evals.run` (from `api/`). The numbers repeat exactly on every run.
 
 ## 1. Reading appointment messages
 
-46 labelled messages in English, Arabic and mixed language, including messy WhatsApp texts and messages with missing details ([cases.json](cases.json)).
+51 labelled messages in English, Arabic and mixed language, including messy WhatsApp texts and messages with missing details ([cases.json](cases.json)).
 
 | Measure | Rules |
 |---|---|
-| Messages fully correct | 32/46 (69.6%) |
-| Entity correct | 17/27 (63.0%) |
-| Area correct | 38/38 (100.0%) |
-| Domain correct | 43/45 (95.6%) |
+| Messages fully correct | 37/51 (72.5%) |
+| Entity correct | 20/30 (66.7%) |
+| Area correct | 43/43 (100.0%) |
+| Domain correct | 45/47 (95.7%) |
 | Language correct | 5/5 (100.0%) |
-| Date correct | 42/44 (95.5%) |
-| Time correct | 41/42 (97.6%) |
+| Date correct | 47/49 (95.9%) |
+| Time correct | 46/47 (97.9%) |
 | Wrong and not flagged (silent errors) | 3 |
 | Flags that pointed at a real mistake | 92.3% |
 | Median time per message | 0.06 ms |
 
-**Fully correct by language (rules):** en 23/35, ar 7/9, mixed 2/2
+**Fully correct by language (rules):** en 27/39, ar 8/10, mixed 2/2
 
 <details><summary>15 field errors (rules): expected vs actual</summary>
 
@@ -54,28 +54,30 @@ Each offer: 55% accept, 25% decline, 20% no reply. 8% of confirmed interpreters 
 
 | Measure | Result |
 |---|---|
-| Requests that got an interpreter | 103/120 (85.8%) |
-| Handed to a coordinator | 17/120 (14.2%) |
-| Median time to confirm | 32 s |
-| 90th percentile time to confirm | 78 s |
-| Interpreter cancellations recovered | 3/6 |
+| Requests that got an interpreter | 108/120 (90.0%) |
+| Handed to a coordinator | 12/120 (10.0%) |
+| Median time to confirm | 33 s |
+| 90th percentile time to confirm | 82 s |
+| Interpreter cancellations recovered | 7/11 |
 | Medical and legal visits given a certified interpreter | 100.0% |
 | Interpreter signs the requested language | 100.0% |
 
-**Filled by sign language:** UAE Sign Language 91/104, ASL 10/13, International Sign 2/3
+**Filled by sign language:** UAE Sign Language 93/102, ASL 9/12, International Sign 6/6
 
 **Learning:** reliability before and after the simulated month.
 
 | Interpreter | Accepted | Declined | No reply | Cancelled | Before | After |
 |---|---|---|---|---|---|---|
-| Mariam A. | 36 | 10 | 15 | 3 | 0.97 | 0.517 |
-| Omar K. | 17 | 12 | 9 | 0 | 0.94 | 0.526 |
-| Sana R. | 26 | 18 | 5 | 2 | 0.92 | 0.382 |
-| Daniel P. | 5 | 2 | 5 | 0 | 0.9 | 0.697 |
-| Fatima H. | 5 | 7 | 3 | 0 | 0.88 | 0.661 |
-| Ravi N. | 20 | 16 | 10 | 1 | 0.9 | 0.621 |
+| Mariam A. | 30 | 15 | 10 | 5 | 0.97 | 0.5 |
+| Omar K. | 18 | 15 | 10 | 0 | 0.94 | 0.489 |
+| Sana R. | 20 | 21 | 6 | 2 | 0.92 | 0.469 |
+| Daniel P. | 3 | 3 | 3 | 0 | 0.9 | 0.69 |
+| Fatima H. | 3 | 4 | 0 | 0 | 0.88 | 0.738 |
+| Ravi N. | 17 | 14 | 7 | 3 | 0.9 | 0.605 |
+| Hessa M. | 16 | 5 | 5 | 0 | 0.93 | 0.482 |
+| Yousef A. | 12 | 10 | 7 | 1 | 0.91 | 0.513 |
 
-**Matching quality:** the confirmed interpreter's median travel was 25 min against 20 min for the nearest qualified interpreter; 72.8% were within 10 minutes of the nearest. 75.7% had experience in the visit type.
+**Matching quality:** the confirmed interpreter's median travel was 35.0 min against 22.0 min for the nearest qualified interpreter; 51.9% were within 10 minutes of the nearest. 85.2% had experience in the visit type.
 
 ## 4. Out-of-scope messages
 
@@ -85,7 +87,7 @@ Messages that are not a Dubai interpreter booking: **7/7 flagged** for the resid
 |---|---|---|
 | oos-01 | Greeting, no appointment | location, venue, date, time |
 | oos-02 | Not an interpreter request | location, venue |
-| oos-03 | Outside Dubai | location, venue, time |
+| oos-03 | Outside the UAE | location, venue, time |
 | oos-04 | Appointment already passed | date |
 | oos-05 | Gibberish | location, venue, date, time |
 | oos-06 | Asks for a phone call | location, venue, date, time |
@@ -93,7 +95,7 @@ Messages that are not a Dubai interpreter booking: **7/7 flagged** for the resid
 
 ## 5. Cost per request
 
-Rules reader: $0. AI reader (llama-3.3-70b-versatile on Groq at $0.59/M input and $0.79/M output tokens, checked 2026-11): about 175 input and 80 output tokens to read a message, plus the after-visit summary, so **$0.00076 a request ($0.76 per 1,000)**. Hosting is about $5 a month in total. Telegram messages are free.
+Rules reader: $0. AI reader (llama-3.3-70b-versatile on Groq at $0.59/M input and $0.79/M output tokens, checked 2026-11): about 193 input and 80 output tokens to read a message, plus the after-visit summary, so **$0.00077 a request ($0.77 per 1,000)**. Hosting is about $5 a month in total. Telegram messages are free.
 
 ## What this does not show
 

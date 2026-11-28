@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import math
 
-# Approximate neighbourhood centroids. Travel times are estimates until the RTA open API is wired in.
+# Approximate centroids: Dubai neighbourhoods, then the other emirates' main cities.
+# Travel times are estimates until a road-routing API is wired in.
 PLACES = {
     "Oud Metha": (25.2355, 55.3140),
     "Healthcare City": (25.2310, 55.3200),
@@ -20,6 +21,13 @@ PLACES = {
     "Mirdif": (25.2210, 55.4200),
     "Al Qusais": (25.2870, 55.3790),
     "Al Nahda": (25.2900, 55.3720),
+    "Abu Dhabi": (24.4539, 54.3773),
+    "Al Ain": (24.2075, 55.7447),
+    "Sharjah": (25.3463, 55.4209),
+    "Ajman": (25.4052, 55.5136),
+    "Umm Al Quwain": (25.5647, 55.5552),
+    "Ras Al Khaimah": (25.8007, 55.9762),
+    "Fujairah": (25.1288, 56.3265),
 }
 
 # keyword -> (display name, area, domain)
@@ -38,4 +46,5 @@ def travel_minutes(a: str, b: str) -> int:
     p1, p2 = math.radians(la1), math.radians(la2)
     h = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lo2 - lo1) / 2) ** 2
     km = 2 * 6371 * math.asin(math.sqrt(h)) * 1.35  # straight line to road factor
-    return int(round(km / 40 * 60 + 8))
+    # City traffic for the first 15 km, then highway speed between emirates.
+    return int(round(min(km, 15) / 40 * 60 + max(0, km - 15) / 90 * 60 + 8))
