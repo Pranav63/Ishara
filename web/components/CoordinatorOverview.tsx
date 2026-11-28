@@ -2,15 +2,25 @@
 
 import { m } from "motion/react";
 import { Activity, BadgeCheck, Gauge, MapPin, Plus, Route, Sparkles, Timer } from "lucide-react";
+import { useEffect, useState } from "react";
 import { AgentOrb } from "@/components/AgentCompanion";
+import { api, type Application } from "@/lib/api";
+import { languageName } from "@/lib/locale";
 import { useLanguage } from "@/components/Preferences";
 import { areaName } from "@/lib/locale";
 import { initials } from "@/lib/format";
 import type { Interp, Metrics } from "@/lib/types";
 
 // What the AI coordinator shows when no request is open: its state, its roster and how it decides.
-export function CoordinatorOverview({ interpreters, metrics, onNew, onActivity }: { interpreters: Interp[]; metrics?: Metrics; onNew: () => void; onActivity: () => void }) {
+export function CoordinatorOverview({ interpreters, metrics, onNew, onActivity, onRoster }: { interpreters: Interp[]; metrics?: Metrics; onNew: () => void; onActivity: () => void; onRoster?: () => void }) {
   const { t, lang } = useLanguage();
+  const [applications, setApplications] = useState<Application[]>([]);
+  const [error, setError] = useState("");
+  useEffect(() => { api.applications().then(setApplications).catch(() => {}); }, []);
+  async function approve(email: string) {
+    setError("");
+    try { await api.approveApplication(email); setApplications(a => a.filter(x => x.email !== email)); onRoster?.(); } catch (e) { setError((e as Error).message); }
+  }
   const roster = [...interpreters].sort((a, b) => b.reliability - a.reliability);
   const certified = interpreters.filter(i => i.certified).length;
   const avg = interpreters.length ? Math.round(interpreters.reduce((n, i) => n + i.reliability, 0) / interpreters.length * 100) : 0;
@@ -39,6 +49,14 @@ export function CoordinatorOverview({ interpreters, metrics, onNew, onActivity }
         <h3 id="coord-factors">{t("How it ranks interpreters", "كيف يرتب المترجمين")}</h3>
         <ul className="coord-factors">{factors.map(([Icon, label]) => <li key={label}><Icon size={14} aria-hidden />{label}</li>)}</ul>
       </section>
+      {applications.length > 0 && <section aria-labelledby="coord-applications">
+        <h3 id="coord-applications">{t("New interpreters to approve", "مترجمون جدد بانتظار الموافقة")} <span className="num">{applications.length}</span></h3>
+        <ul className="coord-applications" role="list">{applications.map(a => <li key={a.email}>
+          <div><strong>{a.name}</strong><small>{a.profile.languages.map(l => languageName(l, lang)).join(", ")} · {areaName(a.profile.area, lang)}{a.profile.certified ? ` · ${t("says certified", "يذكر أنه معتمد")}` : ""}</small></div>
+          <button type="button" className="btn small primary" onClick={() => approve(a.email)}>{t("Approve", "موافقة")}</button>
+        </li>)}</ul>
+        {error && <p className="error" role="alert">{error}</p>}
+      </section>}
       <section aria-labelledby="coord-roster">
         <h3 id="coord-roster">{t("Interpreters on the map", "المترجمون على الخريطة")} <span className="num">{interpreters.length}</span></h3>
         <ul className="coord-roster">

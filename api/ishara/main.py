@@ -15,11 +15,12 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from .accounts import Accounts, verify_google
 from .config import Settings
 from .db import Store
 from .dispatcher import Conflict, Dispatcher, NotFound
 from .llm import LLM
-from .models import AcknowledgeIn, ArchiveIn, ArchiveManyIn, ArrivalIn, CompleteIn, OperatorLoginIn, PreviewIn, RequestIn, RequestStatus, ReviewIn
+from .models import AcknowledgeIn, ArchiveIn, ArchiveManyIn, ArrivalIn, CompleteIn, GoogleSignInIn, OperatorLoginIn, PreviewIn, ProfileIn, RequestIn, RequestStatus, ReviewIn
 from .parser import parse_rules
 from .redact import redact
 from .places import PLACES
@@ -106,6 +107,83 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
         response.delete_cookie("ishara_operator", path="/api")
         return {"ok": True}
 
+    # ---- Google sign-in for interpreters and coordinators ----
+    accounts = Accounts(store, set(cfg.coordinator_emails), cfg.demo_mode)
+    # Without SESSION_SECRET, sessions last until the server restarts.
+    session_key = (cfg.session_secret or secrets.token_hex(32)).encode()
+    app.state.verify_google = verify_google  # tests swap this for a fake
+
+    def account_cookie(email: str) -> str:
+        expires, who = str(int(time.time()) + 30 * 86400), email.encode().hex()
+        return f"{expires}.{who}.{hmac.new(session_key, f'{expires}.{who}'.encode(), hashlib.sha256).hexdigest()}"
+
+    def signed_in(request: Request) -> Optional[dict]:
+        expires, _, rest = request.cookies.get("ishara_account", "").partition(".")
+        who, _, signed = rest.partition(".")
+        expected = hmac.new(session_key, f"{expires}.{who}".encode(), hashlib.sha256).hexdigest()
+        if not (expires.isdigit() and int(expires) > time.time() and secrets.compare_digest(signed.encode(), expected.encode())):
+            return None
+        try:
+            return accounts.get(bytes.fromhex(who).decode())
+        except ValueError:
+            return None
+
+    def me(request: Request) -> dict:
+        acct = signed_in(request)
+        if not acct:
+            raise HTTPException(401, "Please sign in.")
+        return acct
+
+    @app.post("/api/account/google")
+    def google_sign_in(body: GoogleSignInIn, response: Response) -> dict:
+        if not cfg.google_client_id:
+            raise HTTPException(503, "Google sign-in is not set up.")
+        try:
+            who = app.state.verify_google(body.credential, cfg.google_client_id)
+            acct = accounts.sign_in(who, body.role)
+        except ValueError as e:
+            raise HTTPException(401, str(e))
+        except PermissionError as e:
+            raise HTTPException(403, str(e))
+        response.set_cookie("ishara_account", account_cookie(acct["email"]), max_age=30 * 86400, httponly=True, secure=cfg.operator_cookie_secure, samesite="lax", path="/api")
+        if acct["role"] == "coordinator":  # coordinators also get the operator session the console uses
+            expires = str(int(time.time()) + 12 * 3600)
+            response.set_cookie("ishara_operator", f"{expires}.{signature(expires)}", max_age=12 * 3600, httponly=True, secure=cfg.operator_cookie_secure, samesite="lax", path="/api")
+        log.info("account sign-in role=%s status=%s", acct["role"], acct["status"])
+        return acct
+
+    @app.get("/api/account")
+    def account(request: Request) -> Optional[dict]:
+        return signed_in(request)
+
+    @app.delete("/api/account")
+    def sign_out(response: Response) -> dict:
+        response.delete_cookie("ishara_account", path="/api")
+        response.delete_cookie("ishara_operator", path="/api")
+        return {"ok": True}
+
+    @app.post("/api/account/profile")
+    def save_profile(body: ProfileIn, request: Request) -> dict:
+        try:
+            return accounts.save_profile(me(request)["email"], body.model_dump())
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        except PermissionError as e:
+            raise HTTPException(403, str(e))
+
+    @app.get("/api/applications", dependencies=[Depends(operator)])
+    def applications() -> list:
+        return [{k: a[k] for k in ("email", "name", "profile")} for a in accounts.applications()]
+
+    @app.post("/api/applications/{email}/approve", dependencies=[Depends(operator)])
+    def approve_application(email: str) -> dict:
+        try:
+            acct = accounts.approve(email.lower())
+        except LookupError as e:
+            raise HTTPException(404, str(e))
+        log.info("interpreter application approved")
+        return {"email": acct["email"], "status": acct["status"]}
+
     @app.exception_handler(NotFound)
     async def _nf(_: Request, e: NotFound) -> JSONResponse:
         return JSONResponse({"detail": f"{e} not found"}, status_code=404)
@@ -130,7 +208,7 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
 
     @app.get("/api/config")
     def config() -> dict:
-        return {"llm": llm.label, "offer_ttl_s": cfg.offer_ttl_s, "demo": cfg.demo_mode, "telegram": tg.username or None, "operator_auth_required": not cfg.demo_mode or bool(cfg.operator_key), "retention_days": cfg.retention_days}
+        return {"llm": llm.label, "offer_ttl_s": cfg.offer_ttl_s, "demo": cfg.demo_mode, "telegram": tg.username or None, "operator_auth_required": not cfg.demo_mode or bool(cfg.operator_key), "retention_days": cfg.retention_days, "google_client_id": cfg.google_client_id or None}
 
     @app.get("/api/interpreters", dependencies=[Depends(operator)])
     def interpreters() -> list:

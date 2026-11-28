@@ -138,6 +138,9 @@ Use a single always-running container, mount persistent storage at `/data`, expo
 | `ISHARA_DB` | `/data/ishara.db` |
 | `ALLOWED_ORIGINS` | Exact frontend origins, comma-separated; no wildcard |
 | `LLM_PROVIDER` | `none` initially; model use is optional |
+| `GOOGLE_CLIENT_ID` | The Google OAuth web client ID used by **Sign up or sign in** (`/join`). Public; the client secret is not used |
+| `COORDINATOR_EMAILS` | Comma-separated Google emails allowed to sign in as coordinators (in demo mode anyone can) |
+| `SESSION_SECRET` | A random secret of at least 32 characters, so sign-ins survive restarts |
 
 The app refuses production startup without an operator key. A new production database has no interpreter roster: production does not provision the fictional demo people. Reviewed onboarding is still needed before real dispatch. SQLite schema additions run at startup; back up the database before deployments and test restoring it. Keep demo and production databases separate; switching off demo mode does not erase existing data. Use a staging API and database for Vercel previews instead of connecting them to residents' production data. Configure the HTTPS proxy to allow streaming responses and disable buffering for `/api/stream`; clients also refresh through polling.
 

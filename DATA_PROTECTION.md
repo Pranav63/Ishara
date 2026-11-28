@@ -12,7 +12,8 @@ How Ishara handles personal data in this prototype, and what a real pilot must a
 | Resident name (optional) | Review step | Yes | Resident, coordinators, the assigned interpreter | Until 30 days after the visit |
 | Visit notes and summary | Interpreter, after the visit | Yes | Resident, coordinators | Until 30 days after the visit |
 | Agent history (offers, accepts, arrival updates) | The agent | Yes | Resident (summary), coordinators | Until 30 days after the visit |
-| Interpreter profiles | Seeded demo data (fictional) | Yes | Coordinators | Until removed |
+| Interpreter profiles | Seeded demo data (fictional), or an interpreter's sign-up | Yes | Coordinators | Until removed |
+| Interpreter and coordinator accounts (name, email from Google) | Google sign-in at `/join` | Yes; no Google password or token is kept | The account holder, coordinators (for applications) | Until removed |
 | Server logs | Backend | Request ID and event type only; no text or names | Project owner (Railway) | Railway's log retention |
 
 ## Controls in the code

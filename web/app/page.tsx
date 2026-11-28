@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowRight, BadgeCheck, ChevronDown, CircleHelp, Map as MapIcon, Menu, Play, Send, Settings2, ShieldCheck, X } from "lucide-react";
+import { Activity, ArrowRight, BadgeCheck, ChevronDown, CircleHelp, Map as MapIcon, Menu, Play, Send, Settings2, ShieldCheck, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -53,7 +53,9 @@ export default function Console() {
   }, [checkService]);
   // A requester demo page links here to answer as the interpreters for one request.
   useEffect(() => {
-    const id = new URLSearchParams(location.search).get("coordinator");
+    const params = new URLSearchParams(location.search);
+    if (params.get("view") === "coordinator") { setMode("coordinator"); history.replaceState(null, "", "/"); return; }
+    const id = params.get("coordinator");
     if (!id) return;
     setMode("coordinator"); setSelectedId(id);
     history.replaceState(null, "", "/");
@@ -92,6 +94,7 @@ export default function Console() {
             <button type="button" aria-haspopup="dialog" onClick={() => { close(); setHelpOpen(true); }}><CircleHelp size={18} aria-hidden />{t("How Ishara works", "كيف تعمل إشارة")}<ArrowRight className="workspace-arrow" size={16} aria-hidden /></button>
             <Link href="/evidence" onClick={close}><BadgeCheck size={18} aria-hidden />{t("Evidence", "الأدلة")}<ArrowRight className="workspace-arrow" size={16} aria-hidden /></Link>
             <Link href="/privacy" onClick={close}><ShieldCheck size={18} aria-hidden />{t("Privacy", "الخصوصية")}<ArrowRight className="workspace-arrow" size={16} aria-hidden /></Link>
+            <Link href="/join" onClick={close}><UserRound size={18} aria-hidden />{t("Sign up or sign in", "التسجيل أو الدخول")}<ArrowRight className="workspace-arrow" size={16} aria-hidden /></Link>
             {!coordinator && <a href="#roadmap" onClick={close}><MapIcon size={18} aria-hidden />{t("Roadmap", "خارطة الطريق")}<ArrowRight className="workspace-arrow" size={16} aria-hidden /></a>}
           </div>
           <div className="workspace-session"><OperatorAccess session={session} authRequired={authRequired} onChange={(s) => { setSession(s); setServiceState("online"); if (s.authenticated) setMode("coordinator"); close(); }} />{coordinator && data?.config.demo && <ResetButton onDone={() => { setCreated(null); setSelectedId(null); setCompose(false); refresh(); close(); }} />}</div>
@@ -101,7 +104,7 @@ export default function Console() {
     <DisplaySettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     <HowItWorks open={helpOpen} onClose={() => setHelpOpen(false)} />
     {coordinator && <OfflineBanner online={availability !== "offline"} />}
-    {coordinator ? <><main id="main" className="canvas"><LiveMap places={data?.places ?? {}} interpreters={data?.interpreters ?? []} snap={activeSnap} now={now} padding={padding} /></main>{!snap && !compose ? <CoordinatorOverview interpreters={data?.interpreters ?? []} metrics={data?.metrics} onNew={() => setCompose(true)} onActivity={() => setDrawer(true)} /> : <RequesterSheet snap={snap} availability={availability} onRetry={retryService} compose={compose} onComposeChange={setCompose} onCreated={(value) => { if (value) { setCreated(value); setSelectedId(value.id); setCompose(false); } refresh(); }} />}{!compose && <OfferDock key={activeSnap?.id} snap={activeSnap} interpreters={data?.interpreters ?? []} now={now} onDone={refresh} interactive={data?.config.demo === true} />}<ActivityDrawer open={drawer} onClose={() => setDrawer(false)} events={events} metrics={data?.metrics} escalations={data?.escalations} onDone={refresh} /></> : <main id="main" className="resident-main">
+    {coordinator ? <><main id="main" className="canvas"><LiveMap places={data?.places ?? {}} interpreters={data?.interpreters ?? []} snap={activeSnap} now={now} padding={padding} /></main>{!snap && !compose ? <CoordinatorOverview interpreters={data?.interpreters ?? []} metrics={data?.metrics} onNew={() => setCompose(true)} onActivity={() => setDrawer(true)} onRoster={refresh} /> : <RequesterSheet snap={snap} availability={availability} onRetry={retryService} compose={compose} onComposeChange={setCompose} onCreated={(value) => { if (value) { setCreated(value); setSelectedId(value.id); setCompose(false); } refresh(); }} />}{!compose && <OfferDock key={activeSnap?.id} snap={activeSnap} interpreters={data?.interpreters ?? []} now={now} onDone={refresh} interactive={data?.config.demo === true} />}<ActivityDrawer open={drawer} onClose={() => setDrawer(false)} events={events} metrics={data?.metrics} escalations={data?.escalations} onDone={refresh} /></> : <main id="main" className="resident-main">
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-aurora" aria-hidden><span /><span /><span /></div>
         <HeroOrb awake={writing || draft.trim().length > 0} />

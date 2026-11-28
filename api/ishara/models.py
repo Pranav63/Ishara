@@ -72,6 +72,21 @@ class ReviewIn(ApprovalIn):
         return value
 
 
+class GoogleSignInIn(BaseModel):
+    credential: str = Field(min_length=20, max_length=4096)
+    role: Literal["interpreter", "coordinator"]
+
+
+class ProfileIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: str = Field(min_length=2, max_length=60)
+    languages: list[Literal["UAE Sign Language", "ASL", "International Sign"]] = Field(min_length=1, max_length=3)
+    domains: list[Domain] = Field(min_length=1, max_length=5)
+    certified: bool
+    area: str
+
+
 class OperatorLoginIn(BaseModel):
     key: str = Field(min_length=1, max_length=4096)
 

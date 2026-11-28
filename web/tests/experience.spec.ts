@@ -1129,3 +1129,31 @@ test("a resident can delete their request after confirming", async ({ page }) =>
   expect(deleted).toBe(true);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("ishara.requests") ?? "[]"))).not.toContain("preview-token");
 });
+
+test("an interpreter signs up with Google, fills a profile and waits for approval", async ({ page }) => {
+  await page.route("https://accounts.google.com/gsi/client*", route => route.fulfill({ contentType: "text/javascript", body: `window.google = { accounts: { id: {
+    initialize(o) { window.__gsi = o; },
+    renderButton(el) { const b = document.createElement("button"); b.textContent = "Continue with Google"; b.onclick = () => window.__gsi.callback({ credential: "fake-google-id-token" }); el.appendChild(b); } } } };` }));
+  await page.route("**/api/config", route => route.fulfill({ json: { demo: true, operator_auth_required: false, google_client_id: "test-client" } }));
+  await page.route("**/api/places", route => route.fulfill({ json: { Deira: [25.27, 55.31], "Oud Metha": [25.23, 55.31] } }));
+  let account: unknown = null, signedInAs = "";
+  await page.route("**/api/account", route => route.fulfill({ json: account }));
+  await page.route("**/api/account/google", async route => { signedInAs = route.request().postDataJSON().role; account = { email: "noura@example.com", name: "Noura Saeed", role: "interpreter", status: "pending", profile: null }; await route.fulfill({ json: account }); });
+  await page.route("**/api/account/profile", async route => { account = { ...(account as object), profile: { ...route.request().postDataJSON(), name: undefined } }; await route.fulfill({ json: account }); });
+  await page.goto("/join");
+  await expect(page.getByRole("heading", { level: 1, name: "Who are you?" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /I need an interpreter/ })).toHaveAttribute("href", "/");
+  await page.getByRole("button", { name: /I'm an interpreter/ }).click();
+  await expect(page.getByRole("heading", { name: "Sign up or sign in as an interpreter" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  expect(signedInAs).toBe("interpreter");
+  await expect(page.getByRole("heading", { name: "Tell us how you work" })).toBeVisible();
+  await page.getByRole("button", { name: "Send for approval" }).click();
+  await expect(page.getByText("Choose at least one sign language", { exact: false })).toBeVisible();
+  await page.getByText("Medical", { exact: true }).click();
+  await page.getByLabel("Area you start from").selectOption("Deira");
+  await page.getByRole("button", { name: "Send for approval" }).click();
+  await expect(page.getByRole("heading", { name: "Application sent" })).toBeVisible();
+  await expect(page.locator(".join-stages li.done")).toHaveCount(2);
+  await expect(page.getByText("noura@example.com")).toBeVisible();
+});

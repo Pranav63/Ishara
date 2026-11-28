@@ -3,6 +3,9 @@ import type { HistoryEntry, HistoryFilters } from "./request-history";
 
 export const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 export type OperatorSession = { authenticated: boolean; demo: boolean };
+export type Profile = { languages: string[]; domains: string[]; certified: boolean; area: string };
+export type Account = { email: string; name: string; role: "interpreter" | "coordinator"; status: "pending" | "active"; profile: Profile | null; interpreter_token?: string };
+export type Application = { email: string; name: string; profile: Profile };
 export type Escalation = { request_id: string; status: "pending" | "acknowledged"; requester_name?: string; created_at: number; acknowledged_at: number | null; note: string | null };
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -52,6 +55,12 @@ export const api = {
   login: (key: string) => post<OperatorSession>("/api/operator/session", { key }),
   deleteRequest: (token: string) => call<{ ok: boolean }>(`/api/r/${token}`, { method: "DELETE" }),
   logout: () => call<{ ok: boolean }>("/api/operator/session", { method: "DELETE" }),
+  account: () => call<Account | null>("/api/account"),
+  googleSignIn: (credential: string, role: Account["role"]) => post<Account>("/api/account/google", { credential, role }),
+  saveProfile: (profile: Profile & { name: string }) => post<Account>("/api/account/profile", profile),
+  signOut: () => call<{ ok: boolean }>("/api/account", { method: "DELETE" }),
+  applications: () => call<Application[]>("/api/applications"),
+  approveApplication: (email: string) => post<{ email: string; status: string }>(`/api/applications/${encodeURIComponent(email)}/approve`),
   escalations: () => call<Escalation[]>("/api/escalations"),
   acknowledge: (rid: string, note: string) => post<Escalation>(`/api/escalations/${rid}/acknowledge`, { note }),
   accept: (token: string, oid: number) => post(`/api/i/${token}/offers/${oid}/accept`),

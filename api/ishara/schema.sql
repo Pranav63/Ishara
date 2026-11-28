@@ -96,3 +96,14 @@ CREATE TABLE IF NOT EXISTS tg_cursor (
   id         INTEGER PRIMARY KEY CHECK (id = 1),
   last_event INTEGER NOT NULL
 );
+
+-- Interpreter and coordinator sign-in (Google). Residents never need an account.
+CREATE TABLE IF NOT EXISTS accounts (
+  email          TEXT PRIMARY KEY,
+  name           TEXT NOT NULL,
+  role           TEXT NOT NULL CHECK (role IN ('interpreter', 'coordinator')),
+  status         TEXT NOT NULL CHECK (status IN ('pending', 'active')),
+  profile        TEXT,
+  interpreter_id TEXT UNIQUE REFERENCES interpreters(id),
+  created_at     REAL NOT NULL
+);

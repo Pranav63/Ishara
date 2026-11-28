@@ -27,6 +27,9 @@ class Settings:
     operator_key: str = ""
     operator_cookie_secure: bool = True
     retention_days: int = 30  # personal data is deleted this long after the visit
+    google_client_id: str = ""
+    coordinator_emails: frozenset = frozenset()
+    session_secret: str = ""
 
     def __post_init__(self) -> None:
         for url, allow_local in ((self.remote_interpreter_url, False), (self.confirmation_video_url, True)):
@@ -58,4 +61,8 @@ class Settings:
             operator_key=_env("ISHARA_OPERATOR_KEY", ""),
             operator_cookie_secure=_env("OPERATOR_COOKIE_SECURE", "1") == "1",
             retention_days=int(_env("RETENTION_DAYS", "30")),
+            # A Google client ID is public (it ships in the page); the client secret is never needed.
+            google_client_id=_env("GOOGLE_CLIENT_ID", "1001504644928-d9ogt0mib8rsudpn07me5t8sq9q84imi.apps.googleusercontent.com"),
+            coordinator_emails=frozenset(e.strip().lower() for e in _env("COORDINATOR_EMAILS", "").split(",") if e.strip()),
+            session_secret=_env("SESSION_SECRET", ""),
         )

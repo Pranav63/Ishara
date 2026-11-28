@@ -113,4 +113,6 @@ export interface Config {
   operator_auth_required: boolean;
   languages?: string[];
   domains?: string[];
+  google_client_id?: string | null;
+  retention_days?: number;
 }
