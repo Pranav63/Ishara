@@ -1057,3 +1057,33 @@ test("scrolling the pinned journey flips to the next chapter", async ({ page }) 
   await expect(section.locator(".story-sticky")).toBeInViewport();
   await expect(section.locator(".sr-only .story-list > li")).toHaveCount(5);
 });
+
+test("menu opens the privacy and evidence pages, and evidence shows measured numbers", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await openMenu(page);
+  await page.getByRole("link", { name: "Privacy", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Your privacy", exact: true })).toBeVisible();
+  await expect(page.getByText("deleted automatically 30 days after the visit", { exact: false })).toBeVisible();
+  await page.getByRole("link", { name: "See how well redaction is tested", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Evidence", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Reading messages (rules)", exact: true })).toBeVisible();
+  await expect(page.locator(".evidence-stat strong").first()).toHaveText(/^\d+(\.\d)?%$/);
+  await page.locator(".evidence-failures summary").first().click();
+  await expect(page.locator(".evidence-failures tbody tr").first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("a resident can delete their request after confirming", async ({ page }) => {
+  let deleted = false;
+  await page.route("**/api/r/preview-token", route => {
+    if (route.request().method() === "DELETE") { deleted = true; return route.fulfill({ json: { ok: true } }); }
+    return route.fulfill({ json: { ...request, status: "dispatching", timeline: [] } });
+  });
+  await page.goto("/r/preview-token");
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Delete my request", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  expect(deleted).toBe(true);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("ishara.requests") ?? "[]"))).not.toContain("preview-token");
+});

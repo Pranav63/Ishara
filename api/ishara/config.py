@@ -26,6 +26,7 @@ class Settings:
     confirmation_video_url: str = ""
     operator_key: str = ""
     operator_cookie_secure: bool = True
+    retention_days: int = 30  # personal data is deleted this long after the visit
 
     def __post_init__(self) -> None:
         for url, allow_local in ((self.remote_interpreter_url, False), (self.confirmation_video_url, True)):
@@ -56,4 +57,5 @@ class Settings:
             confirmation_video_url=_env("CONFIRMATION_VIDEO_URL", ""),
             operator_key=_env("ISHARA_OPERATOR_KEY", ""),
             operator_cookie_secure=_env("OPERATOR_COOKIE_SECURE", "1") == "1",
+            retention_days=int(_env("RETENTION_DAYS", "30")),
         )

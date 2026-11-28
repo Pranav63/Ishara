@@ -1,10 +1,10 @@
 "use client";
 
 import { AnimatePresence, m } from "motion/react";
-import { IdCard, MessageSquareQuote, MessagesSquare, Video, X } from "lucide-react";
+import { IdCard, MessageSquareQuote, MessagesSquare, Trash2, Video, X } from "lucide-react";
 import { use, useEffect, useRef, useState } from "react";
 import { RequestHistory } from "@/components/RequestHistory";
-import { rememberRequest } from "@/lib/request-history";
+import { forgetRequest, rememberRequest } from "@/lib/request-history";
 import { MotionRoot } from "@/components/Motion";
 import Link from "next/link";
 import { AgentTimeline } from "@/components/AgentTimeline";
@@ -157,6 +157,7 @@ export default function Requester({ params }: { params: Promise<{ token: string 
                 {(prefs.lang === "ar" ? [["البحث", "نعرض الطلب على أقرب المترجمين المعتمدين."], ["التأكيد", "تتابع الحالة مباشرة على هذه الصفحة."], ["الاحتياط", "إذا اعتذر المترجم، نجد بديلاً تلقائياً."]] : [["Search", "Offered to the closest certified interpreters."], ["Confirm", "Follow the status live on this page."], ["Backup", "If anyone cancels, a replacement is found."]]).map(([title, body], i) => <li key={title}><span className="review-step num" aria-hidden>{i + 1}</span><div><strong>{title}</strong><p>{body}</p></div></li>)}
               </ol>
             </section>
+            <DeleteRequest token={token} ar={prefs.lang === "ar"} />
           </aside>
         </div>}
 
@@ -228,6 +229,7 @@ export default function Requester({ params }: { params: Promise<{ token: string 
           {data.timeline && <section className="card">
             <AgentTimeline items={data.timeline} status={data.status} waitingForCoordinator={data.status === "escalated" && data.escalation?.status !== "acknowledged"} />
           </section>}
+          <DeleteRequest token={token} ar={ar} />
         </aside>
         </div>}
 
@@ -237,6 +239,24 @@ export default function Requester({ params }: { params: Promise<{ token: string 
       </main>
     </MotionRoot>
   );
+}
+
+// The resident's right to erase: one confirmed tap removes the request from the server and this browser.
+function DeleteRequest({ token, ar }: { token: string; ar: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function remove() {
+    if (!confirm(ar ? "سيُلغى الحجز وتُحذف رسالتك واسمك وسجل الطلب نهائياً. هل تريد المتابعة؟" : "This cancels the booking and permanently deletes your message, name and history. Continue?")) return;
+    setBusy(true); setError(null);
+    try { await api.deleteRequest(token); forgetRequest(token); location.assign("/"); }
+    catch (e) { setError((e as Error).message); setBusy(false); }
+  }
+  return <section className="delete-request" aria-labelledby="delete-title">
+    <h2 id="delete-title">{ar ? "بياناتك" : "Your data"}</h2>
+    <p className="small muted">{ar ? "يُحذف هذا الطلب تلقائياً بعد 30 يوماً من الزيارة." : "This request is deleted automatically 30 days after the visit."} <Link href="/privacy">{ar ? "الخصوصية" : "Privacy"}</Link></p>
+    <button type="button" className="btn danger small" onClick={remove} disabled={busy}><Trash2 size={16} aria-hidden />{busy ? (ar ? "جارٍ الحذف…" : "Deleting…") : (ar ? "احذف طلبي" : "Delete my request")}</button>
+    {error && <p className="error" role="alert">{error}</p>}
+  </section>;
 }
 
 // A card the resident turns toward reception. Always bilingual, very large type.

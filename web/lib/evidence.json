@@ -1,0 +1,294 @@
+{
+ "generated": "2026-11-28 14:22 Dubai",
+ "messages": 46,
+ "reading": {
+  "rules": {
+   "cases": 46,
+   "fully_correct": 32,
+   "fully_correct_pct": 69.6,
+   "fields": {
+    "entity": {
+     "right": 17,
+     "scored": 27,
+     "pct": 63.0
+    },
+    "area": {
+     "right": 38,
+     "scored": 38,
+     "pct": 100.0
+    },
+    "domain": {
+     "right": 43,
+     "scored": 45,
+     "pct": 95.6
+    },
+    "language": {
+     "right": 5,
+     "scored": 5,
+     "pct": 100.0
+    },
+    "date": {
+     "right": 42,
+     "scored": 44,
+     "pct": 95.5
+    },
+    "time": {
+     "right": 41,
+     "scored": 42,
+     "pct": 97.6
+    }
+   },
+   "by_language": {
+    "en": {
+     "fully_correct": 23,
+     "cases": 35,
+     "pct": 65.7
+    },
+    "ar": {
+     "fully_correct": 7,
+     "cases": 9,
+     "pct": 77.8
+    },
+    "mixed": {
+     "fully_correct": 2,
+     "cases": 2,
+     "pct": 100.0
+    }
+   },
+   "flagged_cases": 27,
+   "silent_errors": 3,
+   "flag_precision_pct": 92.3,
+   "median_ms": 0.06,
+   "failures": [
+    {
+     "case": "en-med-08",
+     "lang": "en",
+     "field": "entity",
+     "expected": "aster clinic",
+     "actual": "Appointment venue",
+     "flagged": true,
+     "text": "Aster Clinic Al Qusais confirms your visit with the doctor on Monday at 4:30 PM. Questions? +971 4 123 4567"
+    },
+    {
+     "case": "en-gov-02",
+     "lang": "en",
+     "field": "entity",
+     "expected": "gdrfa",
+     "actual": "Appointment venue",
+     "flagged": true,
+     "text": "GDRFA Al Jafiliya: visa interview on 16 Nov 2026 at 10:00 AM. File 201/2026/1234567."
+    },
+    {
+     "case": "en-gov-04",
+     "lang": "en",
+     "field": "entity",
+     "expected": "municipality",
+     "actual": "Karama office",
+     "flagged": false,
+     "text": "Dubai Municipality appointment at the Karama office on 25 November at 9 AM about your tenancy."
+    },
+    {
+     "case": "en-gov-06",
+     "lang": "en",
+     "field": "entity",
+     "expected": "dewa",
+     "actual": "Appointment venue",
+     "flagged": true,
+     "text": "DEWA customer happiness centre, Business Bay. Meeting on 2 Dec at 11:30 AM. Account 2004567891."
+    },
+    {
+     "case": "en-leg-02",
+     "lang": "en",
+     "field": "entity",
+     "expected": "police",
+     "actual": "Appointment venue",
+     "flagged": true,
+     "text": "Al Barsha police station: please attend to sign your statement tomorrow at 5 PM."
+    },
+    {
+     "case": "en-leg-04",
+     "lang": "en",
+     "field": "entity",
+     "expected": "notary",
+     "actual": "Appointment venue",
+     "flagged": true,
+     "text": "Notary public appointment, Downtown, on 27 Nov at 10:45 AM. Bring passport and Emirates ID 784 1985 7654321 2."
+    },
+    {
+     "case": "en-edu-03",
+     "lang": "en",
+     "field": "entity",
+     "expected": "university",
+     "actual": "Appointment venue",
+     "flagged": true,
+     "text": "Dubai Silicon Oasis university: admissions interview on 1 December 2026 at 10 AM."
+    },
+    {
+     "case": "en-oth-01",
+     "lang": "en",
+     "field": "entity",
+     "expected": "emirates nbd",
+     "actual": "Appointment venue",
+     "flagged": true,
+     "text": "Emirates NBD branch in Dubai Marina: account opening meeting on 9 Nov at 2:15 PM."
+    },
+    {
+     "case": "wa-01",
+     "lang": "en",
+     "field": "entity",
+     "expected": "latifa",
+     "actual": "Appointment venue",
+     "flagged": true,
+     "text": "hey!! doc appt tmrw 10am at latifa hosp pls book interpreter 🙏"
+    },
+    {
+     "case": "wa-01",
+     "lang": "en",
+     "field": "domain",
+     "expected": "medical",
+     "actual": "other",
+     "flagged": false,
+     "text": "hey!! doc appt tmrw 10am at latifa hosp pls book interpreter 🙏"
+    },
+    {
+     "case": "wa-02",
+     "lang": "en",
+     "field": "time",
+     "expected": "09:30",
+     "actual": "10:00",
+     "flagged": true,
+     "text": "need someone for court thing next monday morning 9.30 deira"
+    },
+    {
+     "case": "wa-03",
+     "lang": "en",
+     "field": "date",
+     "expected": "2026-11-12",
+     "actual": "2026-11-05",
+     "flagged": true,
+     "text": "school called, meeting w/ teacher on the 12th @ 1pm, al barsha"
+    },
+    {
+     "case": "miss-01",
+     "lang": "en",
+     "field": "domain",
+     "expected": "medical",
+     "actual": "other",
+     "flagged": false,
+     "text": "Need someone for my check-up soon"
+    },
+    {
+     "case": "ar-gov-02",
+     "lang": "ar",
+     "field": "entity",
+     "expected": "بلدية",
+     "actual": "Appointment venue",
+     "flagged": true,
+     "text": "موعدك في بلدية دبي فرع ديرة يوم الثلاثاء الساعة 1:30 ظهراً"
+    },
+    {
+     "case": "ar-miss-01",
+     "lang": "ar",
+     "field": "date",
+     "expected": "2026-11-06",
+     "actual": "2026-11-05",
+     "flagged": true,
+     "text": "عندي موعد بعد غد في مستشفى دبي"
+    }
+   ]
+  }
+ },
+ "redaction": {
+  "planted": 20,
+  "caught": 20,
+  "pct": 100.0,
+  "leaks": []
+ },
+ "booking": {
+  "requests": 120,
+  "assumptions": "Each offer: 55% accept, 25% decline, 20% no reply. 8% of confirmed interpreters cancel later. Six demo interpreters, 20 working days, 08:00 to 17:30.",
+  "filled": 103,
+  "filled_pct": 85.8,
+  "escalated": 17,
+  "escalated_pct": 14.2,
+  "median_confirm_s": 32,
+  "p90_confirm_s": 78,
+  "cancellations": 6,
+  "recovered": 3,
+  "certified_rule_pct": 100.0,
+  "language_rule_pct": 100.0,
+  "filled_by_language": {
+   "UAE Sign Language": {
+    "filled": 91,
+    "requests": 104,
+    "pct": 87.5
+   },
+   "ASL": {
+    "filled": 10,
+    "requests": 13,
+    "pct": 76.9
+   },
+   "International Sign": {
+    "filled": 2,
+    "requests": 3,
+    "pct": 66.7
+   }
+  },
+  "learning": [
+   {
+    "interpreter": "Mariam A.",
+    "accepted": 36,
+    "declined": 10,
+    "missed": 15,
+    "cancelled": 3,
+    "before": 0.97,
+    "after": 0.517
+   },
+   {
+    "interpreter": "Omar K.",
+    "accepted": 17,
+    "declined": 12,
+    "missed": 9,
+    "cancelled": 0,
+    "before": 0.94,
+    "after": 0.526
+   },
+   {
+    "interpreter": "Sana R.",
+    "accepted": 26,
+    "declined": 18,
+    "missed": 5,
+    "cancelled": 2,
+    "before": 0.92,
+    "after": 0.382
+   },
+   {
+    "interpreter": "Daniel P.",
+    "accepted": 5,
+    "declined": 2,
+    "missed": 5,
+    "cancelled": 0,
+    "before": 0.9,
+    "after": 0.697
+   },
+   {
+    "interpreter": "Fatima H.",
+    "accepted": 5,
+    "declined": 7,
+    "missed": 3,
+    "cancelled": 0,
+    "before": 0.88,
+    "after": 0.661
+   },
+   {
+    "interpreter": "Ravi N.",
+    "accepted": 20,
+    "declined": 16,
+    "missed": 10,
+    "cancelled": 1,
+    "before": 0.9,
+    "after": 0.621
+   }
+  ]
+ }
+}

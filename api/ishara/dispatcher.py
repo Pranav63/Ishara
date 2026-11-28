@@ -45,6 +45,7 @@ class Dispatcher:
 
     def __init__(self, store: Store, llm: LLM, cfg: Settings, clock: Callable[[], float] = time.time) -> None:
         self.store, self.llm, self.cfg, self.clock = store, llm, cfg, clock
+        self._last_purge = 0.0
         # shortcut: two model parses per process; use a shared queue before adding API replicas.
         self._parse_slots = threading.BoundedSemaphore(2)
 
@@ -315,6 +316,8 @@ class Dispatcher:
 
     def tick(self) -> None:
         """Expire stale offers and move on. Safe to call every second."""
+        if self.clock() - self._last_purge >= 3600:
+            self.purge()
         with self.store.tx():
             due = self.store.q(
                 "SELECT o.id, o.request_id, o.interpreter_id, i.name FROM offers o JOIN interpreters i ON i.id=o.interpreter_id WHERE o.status='pending' AND o.expires_at <= ?",
@@ -326,6 +329,29 @@ class Dispatcher:
                 self._learn(o["request_id"], o["interpreter_id"], "expired")
             for rid in {o["request_id"] for o in due}:
                 self._replan_if_idle(rid)
+
+    def purge(self) -> int:
+        """Delete every request (message, name, offers, history) once the later of its creation and its visit
+        is more than retention_days old. Only aggregate counts outlive it, in the logs."""
+        self._last_purge = self.clock()
+        cutoff = self.clock() - self.cfg.retention_days * 86400
+        with self.store.tx():
+            old = self.store.q(
+                "SELECT id FROM requests WHERE MAX(created_at, json_extract(appointment, '$.starts_at') + json_extract(appointment, '$.duration_min') * 60) < ?",
+                (cutoff,),
+            )
+            for r in old:
+                self.store.x("DELETE FROM requests WHERE id=?", (r["id"],))
+        if old:
+            log.info("retention: deleted %d request(s) older than %d days", len(old), self.cfg.retention_days)
+        return len(old)
+
+    def delete_request(self, token: str) -> None:
+        """The resident's right to erase: remove the request and everything linked to it now."""
+        with self.store.tx():
+            req = self._requester(token)
+            self.store.x("DELETE FROM requests WHERE id=?", (req["id"],))
+        log.info("request %s deleted by the requester", req["id"])
 
     # ---- views -------------------------------------------------------------
     def events(self, rid: str) -> list:

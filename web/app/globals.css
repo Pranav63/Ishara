@@ -1354,3 +1354,31 @@ html.hc .hero-orb { display: none; }
   .composer-send { padding: 0 14px 0 18px; font-size: 15px; }
 }
 .optional-hint { font-size: 13px; font-weight: 400; color: var(--ink-3); }
+
+/* ---------- Privacy and Evidence pages ---------- */
+.info-page { max-width: 820px; margin: 0 auto; padding: 16px 16px 64px; display: grid; gap: 20px; }
+.info-body { display: grid; gap: 18px; }
+.info-body h1 { font-size: clamp(32px, 4vw, 44px); letter-spacing: -0.03em; }
+.info-lede { font-size: 17px; color: var(--ink-2); max-width: 60ch; }
+.info-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.info-list li { display: flex; gap: 14px; padding: 16px 18px; border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--card-shadow); }
+.info-list h2 { font-size: 16px; font-weight: 650; margin-bottom: 2px; }
+.info-list p { font-size: 15px; color: var(--ink-2); }
+.info-icon { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--tint-soft); color: var(--tint); }
+.info-foot { font-size: 14px; color: var(--ink-3); }
+.evidence-section { display: grid; gap: 12px; padding: 20px; border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--card-shadow); }
+.evidence-section h2 { display: flex; align-items: center; gap: 8px; font-size: 18px; }
+.evidence-section h2 svg { color: var(--tint); flex: none; }
+.evidence-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.evidence-stat { display: grid; gap: 2px; padding: 12px 14px; border-radius: var(--r-md); background: var(--surface-soft); }
+.evidence-stat strong { font-size: 26px; letter-spacing: -0.02em; }
+.evidence-stat span { font-size: 13px; color: var(--ink-2); }
+.evidence-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.evidence-table th { text-align: start; font-weight: 600; color: var(--ink-3); font-size: 12px; padding: 6px 8px; border-bottom: 0.5px solid var(--line); }
+.evidence-table td { padding: 7px 8px; border-bottom: 0.5px solid var(--line-2); overflow-wrap: anywhere; }
+.evidence-failures summary { cursor: pointer; font-weight: 600; color: var(--tint); min-height: 44px; display: flex; align-items: center; }
+.evidence-failures { overflow-x: auto; }
+.delete-request { display: grid; gap: 8px; justify-items: start; padding: 16px 18px; border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--card-shadow); }
+.delete-request h2 { font-size: 15px; }
+.privacy-tip > p:not(:first-child) { font-weight: 400; }
+.privacy-tip a { font-size: 13px; font-weight: 600; }

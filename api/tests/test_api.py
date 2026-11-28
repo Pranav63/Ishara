@@ -146,3 +146,14 @@ def test_health_fails_when_the_database_is_gone(cfg, monkeypatch):
         monkeypatch.setattr(Store, "one", broken)
         r = c.get("/api/health")
         assert r.status_code == 503 and r.json() == {"ok": False, "db": False, "ticker": True}
+
+
+def test_requester_can_delete_their_request(cfg):
+    with TestClient(create_app(cfg)) as c:
+        snap = c.post("/api/requests", json={"text": MEDICAL, "requester_name": "Amal"}).json()
+        approve_api(c, snap)
+        assert c.delete(f"/api/r/{snap['token']}").json() == {"ok": True}
+        assert c.get(f"/api/r/{snap['token']}").status_code == 404
+        assert c.get(f"/api/requests/{snap['id']}").status_code == 404
+        assert c.delete(f"/api/r/{snap['token']}").status_code == 404
+        assert c.delete("/api/r/not-a-token").status_code == 404

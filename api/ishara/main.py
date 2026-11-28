@@ -130,7 +130,7 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
 
     @app.get("/api/config")
     def config() -> dict:
-        return {"llm": llm.label, "offer_ttl_s": cfg.offer_ttl_s, "demo": cfg.demo_mode, "telegram": tg.username or None, "operator_auth_required": not cfg.demo_mode or bool(cfg.operator_key)}
+        return {"llm": llm.label, "offer_ttl_s": cfg.offer_ttl_s, "demo": cfg.demo_mode, "telegram": tg.username or None, "operator_auth_required": not cfg.demo_mode or bool(cfg.operator_key), "retention_days": cfg.retention_days}
 
     @app.get("/api/interpreters", dependencies=[Depends(operator)])
     def interpreters() -> list:
@@ -188,6 +188,11 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
     @app.get("/api/r/{token}")
     def requester(token: str) -> dict:
         return d.by_requester_token(token)
+
+    @app.delete("/api/r/{token}")
+    def delete_request(token: str) -> dict:
+        d.delete_request(token)
+        return {"ok": True}
 
     @app.post("/api/r/{token}/approve")
     def approve(token: str, body: ReviewIn) -> dict:

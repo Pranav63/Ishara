@@ -142,3 +142,15 @@ def test_reliability_learns_from_outcomes_and_changes_matching(d):
     d.respond(t[o["interpreter_id"]], o["id"], True)
     d.complete(t[o["interpreter_id"]], rid, "Done.")
     assert rel(o["interpreter_id"]) == pytest.approx(round(before + 0.15 * (1 - before), 4))
+
+
+def test_retention_deletes_requests_only_after_the_visit_and_grace_period(d, clock):
+    from .conftest import create_approved
+    rid = create_approved(d, MEDICAL, "Amal")
+    starts = d.snapshot(rid)["appointment"]["starts_at"]
+    clock.t = starts + 29 * 86400
+    assert d.purge() == 0 and d.snapshot(rid)
+    clock.t = starts + 31 * 86400
+    assert d.purge() == 1
+    assert d.store.one("SELECT COUNT(*) AS n FROM events WHERE request_id=?", (rid,))["n"] == 0
+    assert d.store.one("SELECT COUNT(*) AS n FROM offers WHERE request_id=?", (rid,))["n"] == 0

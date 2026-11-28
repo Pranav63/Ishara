@@ -50,6 +50,7 @@ export const api = {
   interpreter: (token: string) => call<InterpreterView>(`/api/i/${token}`),
   session: () => call<OperatorSession>("/api/operator/session"),
   login: (key: string) => post<OperatorSession>("/api/operator/session", { key }),
+  deleteRequest: (token: string) => call<{ ok: boolean }>(`/api/r/${token}`, { method: "DELETE" }),
   logout: () => call<{ ok: boolean }>("/api/operator/session", { method: "DELETE" }),
   escalations: () => call<Escalation[]>("/api/escalations"),
   acknowledge: (rid: string, note: string) => post<Escalation>(`/api/escalations/${rid}/acknowledge`, { note }),

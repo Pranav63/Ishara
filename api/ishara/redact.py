@@ -7,7 +7,7 @@ _RULES = [
     ("EMIRATES_ID", re.compile(r"\b784[-\s]?\d{4}[-\s]?\d{7}[-\s]?\d\b")),
     ("EMAIL", re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")),
     ("PHONE", re.compile(r"(?<![\d:/.])(?:\+?971|00971|0)[\s-]?(?:5\d|[2-9])[\s-]?\d{3}[\s-]?\d{4}(?!\d)")),
-    ("NUMBER", re.compile(r"(?<![\d:/.-])\d{8,}(?![\d:/.-])")),
+    ("NUMBER", re.compile(r"(?<![\d:/.-])\d{8,}(?![\d:/-]|\.\d)")),  # a full stop may end the sentence
 ]
 
 # Arabic-Indic and Persian digits become ASCII, so the rules above (and the parser) see them.
