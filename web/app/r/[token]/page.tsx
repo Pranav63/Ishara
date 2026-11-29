@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, m } from "motion/react";
+import { Logo } from "@/components/Logo";
 import { IdCard, MessageSquareQuote, MessagesSquare, Trash2, Video, X } from "lucide-react";
 import { use, useEffect, useRef, useState } from "react";
 import { RequestHistory } from "@/components/RequestHistory";
@@ -142,7 +143,7 @@ export default function Requester({ params }: { params: Promise<{ token: string 
           )}
         </AnimatePresence>
 
-        <header className="requester-top glass"><Link className="brand" href="/book" aria-label={t.home}><span className="brand-name" translate="no">Ishara</span><span lang="ar">إشارة</span></Link><div className="requester-actions"><RequestHistory /><SiteMenu /></div></header>
+        <header className="requester-top glass"><Link className="brand" href="/book" aria-label={t.home}><Logo /></Link><div className="requester-actions"><RequestHistory /><SiteMenu /></div></header>
         {!historySaved && <p className="small error" role="alert">{prefs.lang === "ar" ? "تعذر حفظ الرابط في هذا المتصفح. احتفظ برابط هذه الصفحة للرجوع إلى طلبك." : "This browser could not save your link. Keep this page’s private link to return to your request."}</p>}
         {prefs.textOnly && <p className="small">{t.textHelp}</p>}
         {error && <p className="error" role="alert">{t.offline}</p>}

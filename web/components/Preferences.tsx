@@ -65,7 +65,7 @@ export function DisplaySettingsDialog({ open, onClose }: { open: boolean; onClos
   const toggles: { key: "contrast" | "textOnly" | "reducedMotion" | "alerts"; Icon: typeof Type; label: string; hint: string; disabled?: boolean }[] = [
     { key: "contrast", Icon: Contrast, label: t("High contrast", "تباين عالٍ"), hint: t("Stronger colours and borders, no glass effects.", "ألوان وحدود أقوى، بلا تأثيرات زجاجية.") },
     { key: "textOnly", Icon: FileText, label: t("Text-first mode", "وضع النص أولاً"), hint: t("Keeps every update in text. Hides animation and video, with no flashing or vibration.", "يُبقي جميع التحديثات نصية ويخفي الحركة والفيديو، دون وميض أو اهتزاز.") },
-    { key: "reducedMotion", Icon: Pause, label: t("Reduce motion", "تقليل الحركة"), hint: t("Stops the orb, orbits and page transitions.", "يوقف الكرة والمدارات وانتقالات الصفحات.") },
+    { key: "reducedMotion", Icon: Pause, label: t("Reduce motion", "تقليل الحركة"), hint: t("Stops the orb, smooth scrolling and page transitions.", "يوقف الكرة والتمرير السلس وانتقالات الصفحات.") },
     { key: "alerts", Icon: Vibrate, label: t("Visual and vibration alerts", "تنبيهات مرئية واهتزازية"), hint: t("The screen flashes softly and the phone vibrates when something needs you.", "تومض الشاشة بلطف ويهتز الهاتف عندما يحتاجك شيء."), disabled: prefs.textOnly },
   ];
   const thumb = { type: "spring", stiffness: 420, damping: 34 } as const;

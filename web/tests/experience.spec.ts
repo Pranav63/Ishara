@@ -1088,17 +1088,16 @@ test("menu opens the privacy and evidence pages, and evidence shows measured num
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("the hero orbit shows the journey and a tap does not move the form", async ({ page }) => {
+test("the hero orb greets quietly and a tap does not move the form", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/book");
   const orb = page.locator(".hero-orb");
   await expect(orb).toHaveAttribute("aria-hidden", "true");
-  await expect(orb.locator(".orbit-node")).toHaveCount(6);
+  await expect(orb.locator(".hero-orb-label")).toHaveText("Hello");
   await expect(page.getByRole("group", { name: "What do you need?" }).getByRole("button")).toHaveText(["Appointment", "Help now"]);
   const before = await page.locator(".hero-composer").boundingBox();
   await orb.click();
-  await expect(page.locator(".orb-pulse")).toHaveCount(1);
   expect(await page.locator(".hero-composer").boundingBox()).toEqual(before);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

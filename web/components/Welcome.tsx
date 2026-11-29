@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, m, useMotionValue, useSpring, useTransform } from "motion/react";
+import { Logo } from "@/components/Logo";
 import { ArrowRight, BadgeCheck, CalendarCheck2, Check, Hand, LayoutDashboard, LogOut, MapPin, MessageSquare, MessagesSquare, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -104,7 +105,7 @@ export function Welcome() {
   return <MotionRoot><div className="welcome">
     <Sparkles />
     <header className="welcome-top">
-      <Link className="brand" href="/" aria-label={t("Ishara home", "إشارة، الرئيسية")}><span className="brand-mark" aria-hidden><Hand size={18} /></span><span className="brand-name" translate="no">Ishara</span><span lang="ar">إشارة</span></Link>
+      <Link className="brand" href="/" aria-label={t("Ishara home", "إشارة، الرئيسية")}><Logo /></Link>
       <div className="welcome-top-actions"><EmergencyButton compact /><SiteMenu /></div>
     </header>
     <main id="main">

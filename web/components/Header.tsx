@@ -1,7 +1,7 @@
 "use client";
 
 import { m } from "motion/react";
-import { Hand } from "lucide-react";
+import { Logo } from "@/components/Logo";
 import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
 import { useLanguage } from "@/components/Preferences";
@@ -47,9 +47,7 @@ export function Header({ status, children, navigation }: { status?: Status; chil
     <header ref={ref} className="header glass">
       <div className="header-main">
         <Link href="/" className="brand" aria-label={t("Ishara home", "إشارة، الرئيسية")}>
-          <span className="mark" aria-hidden><Hand size={18} strokeWidth={2.2} /></span>
-          <span className="brand-name" translate="no">Ishara</span>
-          <span className="brand-ar" lang="ar" aria-hidden>إشارة</span>
+          <Logo />
         </Link>
         {navigation && <div className="header-navigation">{navigation}</div>}
         <div className="header-actions">{children}</div>

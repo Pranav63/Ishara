@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, m } from "motion/react";
+import { Logo } from "@/components/Logo";
 import { Hand, Inbox, Repeat } from "lucide-react";
 import Link from "next/link";
 import { use, useState } from "react";
@@ -38,7 +39,7 @@ export default function InterpreterPage({ params }: { params: Promise<{ token: s
     <MotionRoot>
       <Sparkles />
       <main id="main" className="phone">
-        <header className="requester-top glass"><Link className="brand" href="/" aria-label={t("Ishara home", "إشارة، الرئيسية")}><span className="brand-name" translate="no">Ishara</span><span lang="ar">إشارة</span></Link><div className="requester-actions"><SiteMenu /></div></header>
+        <header className="requester-top glass"><Link className="brand" href="/" aria-label={t("Ishara home", "إشارة، الرئيسية")}><Logo /></Link><div className="requester-actions"><SiteMenu /></div></header>
         {error && <p className="error" role="alert">{t("Connection lost. These details may be out of date.", "انقطع الاتصال. قد تكون هذه التفاصيل قديمة.")}</p>}
         <m.section className="card interp-hero" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           <span className="interp-avatar" aria-hidden>{initials(data.interpreter.name)}</span>

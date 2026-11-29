@@ -110,6 +110,9 @@ html.hc[data-theme="dark"] {
 /* ---------- Base ---------- */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+/* No page ever scrolls sideways: wide art (the story deck, glows) is clipped at the edge. */
+html, body { overflow-x: clip; }
+@supports not (overflow: clip) { html, body { overflow-x: hidden; } }
 @media (pointer: fine) { html { overscroll-behavior: none; } }
 body {
   margin: 0;
@@ -1292,12 +1295,6 @@ html.hc .demo-guide { background: var(--surface); backdrop-filter: none; border:
 }
 /* The orb's glow spills past its box; the heading overlaps the bottom of the glow. */
 .hero-orb { position: relative; flex: none; width: clamp(150px, 26vh, 250px); aspect-ratio: 1; margin-bottom: 14px; }
-.hero-orb .orb-container { position: absolute; inset: -25%; width: auto; height: auto;
-  -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent); mask-image: radial-gradient(closest-side, #000 70%, transparent); }
-.hero-orb-mark { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink); pointer-events: none; }
-.hero-orb-hand { display: grid; width: 22%; aspect-ratio: 1; transform-origin: 50% 85%; }
-.hero-orb-hand svg { width: 100%; height: 100%; opacity: 0.88; transition: transform 1.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.hero-orb.awake .hero-orb-hand svg { transform: scale(1.1); }
 .hero h1 { position: relative; max-width: 15ch; font-size: clamp(34px, 4.2vw, 54px); line-height: 1.04; font-weight: 700; letter-spacing: -0.035em; }
 [dir="rtl"] .hero h1 { letter-spacing: 0; line-height: 1.3; }
 .hero-composer { width: 100%; margin-top: 28px; border-radius: 28px; text-align: start; transition: box-shadow 0.4s var(--ease); }
@@ -1474,9 +1471,8 @@ html.hc .hero-orb { display: none; }
   .story-proof { padding-inline: 16px; }
 }
 
-/* ---------- Hero constellation: the orbit, the flying message, the aurora ---------- */
+/* ---------- Hero: the orb and the aurora behind it ---------- */
 .hero { position: relative; isolation: isolate; }
-.resident-main { overflow-x: clip; }
 .hero-aurora { position: absolute; top: -10%; bottom: 0; left: 50%; width: 100vw; translate: -50% 0; z-index: -1; pointer-events: none; overflow: hidden;
   -webkit-mask-image: radial-gradient(60% 55% at 50% 38%, #000 30%, transparent 75%); mask-image: radial-gradient(60% 55% at 50% 38%, #000 30%, transparent 75%); }
 .hero-aurora span { translate: -50% 0; }
@@ -1486,36 +1482,22 @@ html.hc .hero-orb { display: none; }
 .hero-aurora span:nth-child(3) { left: 50%; top: 24%; background: #6b5cff; opacity: 0.12; animation-duration: 34s; animation-delay: -16s; }
 html[data-theme="dark"] .hero-aurora span { opacity: 0.16; }
 @keyframes aurora { 0% { transform: translate(-8%, -4%) scale(1); } 50% { transform: translate(6%, 6%) scale(1.15); } 100% { transform: translate(-2%, 10%) scale(0.95); } }
-.orbit { position: absolute; inset: 0; pointer-events: none; }
-.orbit-path { position: absolute; left: 50%; top: 50%; translate: -50% -50%; overflow: visible; }
-.orbit-path ellipse { fill: none; stroke: var(--tint); stroke-opacity: 0.22; stroke-width: 1; stroke-dasharray: 2 6; vector-effect: non-scaling-stroke; animation: orbit-dash 30s linear infinite; }
-@keyframes orbit-dash { to { stroke-dashoffset: -400; } }
-.orbit-node { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--glass-shine), var(--glass-thick, var(--surface)); box-shadow: inset 0 0.5px 0 var(--glass-rim), 0 6px 18px rgba(10, 40, 120, 0.18); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--ink-2); }
-.orbit-node b { font-size: 12px; font-weight: 700; letter-spacing: 0.02em; }
-.node-sms { color: var(--green); }
-.node-mail, .node-cal { color: var(--tint); }
-.node-wa { color: #1fa855; }
-.node-pin { color: var(--rose); }
-.node-mariam { background: linear-gradient(135deg, #3d8bff, #2ec5d3); color: #fff; }
-.orbit-packet { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; z-index: 4;
-  background: #fff; box-shadow: 0 0 0 3px rgba(61, 139, 255, 0.45), 0 0 18px 6px rgba(46, 197, 211, 0.7); }
-.orb-pulse { position: absolute; inset: 8%; border-radius: 50%; border: 2px solid var(--tint); pointer-events: none; z-index: 1; }
 .hero-orb { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.hero-orb .orb-container { z-index: 1; }
-.hero-orb-mark { z-index: 2; }
-.orb-note { position: absolute; left: 50%; bottom: 96%; z-index: 5; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; translate: -50% 0;
-  padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--ink); }
-.orb-note svg { color: var(--green); }
+/* Glitter that gathers into a hand, then into إشارة. The canvas spills past the box so scattered dots aren't cut off. */
+.hero-orb::before { content: ""; position: absolute; inset: 4%; border-radius: 50%; background: radial-gradient(closest-side, var(--tint-soft), transparent); opacity: 0.7; transition: opacity 0.6s; }
+.hero-orb.awake::before { opacity: 1; }
+.hero-glitter { position: absolute; inset: -22%; width: 144%; height: 144%; pointer-events: none; }
+/* The caption sits beside the glitter, never between it and the heading. */
+.hero-orb-label { position: absolute; top: 50%; left: calc(100% + 10px); translate: 0 -50%; width: max-content; max-width: 150px; font-size: 12px; line-height: 1.3; font-weight: 600; color: var(--ink-3); text-align: start; pointer-events: none; }
+.hero-orb-label::before { content: ""; display: inline-block; width: 14px; height: 1px; margin-inline-end: 6px; vertical-align: middle; background: currentColor; opacity: 0.5; }
+[dir="rtl"] .hero-orb-label { left: auto; right: calc(100% + 10px); }
 .hero-words { margin-top: 8px; font-size: clamp(18px, 2vw, 22px); font-weight: 600; color: var(--ink-2); letter-spacing: -0.01em; }
 .hero-words-slot { display: inline-grid; min-width: 9ch; text-align: start; }
 .hero-word { display: inline-block; color: var(--tint); }
-html.reduce-motion .hero-aurora span, html.reduce-motion .orbit-path ellipse { animation: none; }
-@media (prefers-reduced-motion: reduce) { .hero-aurora span, .orbit-path ellipse { animation: none; } }
+html.reduce-motion .hero-aurora span { animation: none; }
+@media (prefers-reduced-motion: reduce) { .hero-aurora span { animation: none; } }
 html.hc .hero-aurora { display: none; }
 @media (max-width: 599px) {
-  .orbit-node { width: 34px; height: 34px; margin: -17px 0 0 -17px; }
-  .orbit-node svg { width: 15px; height: 15px; }
   .hero-words { margin-top: 6px; font-size: 17px; }
 }
 
@@ -1590,7 +1572,6 @@ html.hc .hero-aurora { display: none; }
 }
 .info-page { position: relative; isolation: isolate; }
 .info-page .hero-aurora { top: -40px; bottom: auto; height: 640px; }
-body:has(.info-page) { overflow-x: clip; }
 
 /* ---------- Roadmap ---------- */
 .story-roadmap { width: 100%; max-width: 1280px; margin: 0 auto; padding: 10vh 24px 4vh; display: grid; gap: 18px; }
@@ -1734,7 +1715,7 @@ body:has(.info-page) { overflow-x: clip; }
 }
 
 /* ---------- Welcome: the first screen ---------- */
-.welcome { min-height: 100dvh; overflow-x: clip; }
+.welcome { min-height: 100dvh; }
 .welcome-top { position: sticky; top: 12px; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 8px; max-width: 1180px; margin: 12px auto 0; padding: 4px 4px 4px 6px; border-radius: 999px; background: var(--glass-shine), var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: inset 0 0.5px 0 var(--glass-rim), var(--glass-shadow); width: calc(100% - 24px); }
 .welcome-top .brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px 0 4px; font-weight: 700; color: var(--ink); text-decoration: none; background: none; box-shadow: none; }
 .welcome-top .brand [lang="ar"] { color: var(--ink-3); font-weight: 500; }
@@ -1951,3 +1932,19 @@ button.emergency-row { cursor: pointer; }
   .help-fields { grid-template-columns: minmax(0, 1fr); }
   .help-reason { min-height: 68px; font-size: 12px; padding: 8px 2px; }
 }
+
+/* The logo: a small glass sphere holding an open hand, then Ishara over إشارة. */
+.logo-mark { position: relative; flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: #fff; isolation: isolate;
+  background: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.8) 0 7%, rgba(255, 255, 255, 0) 32%), radial-gradient(circle at 74% 82%, rgba(46, 197, 211, 0.95), rgba(46, 197, 211, 0) 58%), linear-gradient(155deg, #63a8ff, #1d5fe0 55%, #0a3a9e);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28), inset 0 -6px 12px rgba(6, 24, 80, 0.4), 0 6px 16px rgba(29, 95, 224, 0.35); }
+.logo-mark::before { content: ""; position: absolute; inset: -3px; z-index: -1; border-radius: 50%; background: conic-gradient(from 0deg, rgba(61, 139, 255, 0), rgba(61, 139, 255, 0.7), rgba(46, 197, 211, 0.9), rgba(61, 139, 255, 0)); -webkit-mask: radial-gradient(circle, transparent 62%, #000 64%); mask: radial-gradient(circle, transparent 62%, #000 64%); animation: logo-ring 6s linear infinite; }
+.logo-mark svg { width: 58%; height: 58%; filter: drop-shadow(0 1px 2px rgba(6, 24, 80, 0.35)); transform-origin: 50% 90%; transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.brand:hover .logo-mark svg { transform: rotate(-10deg) scale(1.06); }
+@keyframes logo-ring { to { transform: rotate(1turn); } }
+.logo-words { display: grid; justify-items: start; gap: 3px; line-height: 1; }
+.logo-words > span { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+.logo-ar { display: block; color: var(--tint); }
+[dir="rtl"] .logo-words { justify-items: end; }
+html.reduce-motion .logo-mark::before, html.hc .logo-mark::before { animation: none; }
+@media (prefers-reduced-motion: reduce) { .logo-mark::before { animation: none; } }
+html.hc .logo-mark { box-shadow: 0 0 0 2px currentColor; }
