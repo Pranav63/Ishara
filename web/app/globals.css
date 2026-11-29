@@ -1488,7 +1488,7 @@ html[data-theme="dark"] .hero-aurora span { opacity: 0.16; }
 .hero-orb.awake::before { opacity: 1; }
 .hero-glitter { position: absolute; inset: -22%; width: 144%; height: 144%; pointer-events: none; }
 /* The caption sits beside the glitter, never between it and the heading. */
-.hero-orb-label { position: absolute; top: 50%; left: calc(100% + 10px); translate: 0 -50%; width: max-content; max-width: 150px; font-size: 12px; line-height: 1.3; font-weight: 600; color: var(--ink-3); text-align: start; pointer-events: none; }
+.hero-orb-label { position: absolute; top: 50%; left: calc(100% + 10px); translate: 0 -50%; width: max-content; max-width: min(150px, calc((100vw - 100%) / 2 - 22px)); font-size: 12px; line-height: 1.3; font-weight: 600; color: var(--ink-3); text-align: start; pointer-events: none; }
 .hero-orb-label::before { content: ""; display: inline-block; width: 14px; height: 1px; margin-inline-end: 6px; vertical-align: middle; background: currentColor; opacity: 0.5; }
 [dir="rtl"] .hero-orb-label { left: auto; right: calc(100% + 10px); }
 .hero-words { margin-top: 8px; font-size: clamp(18px, 2vw, 22px); font-weight: 600; color: var(--ink-2); letter-spacing: -0.01em; }

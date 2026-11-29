@@ -136,7 +136,7 @@ export function HeroOrb({ awake }: { awake: boolean }) {
     };
   }, [still]);
 
-  const label = shape === 0 ? t("Hello", "مرحبا") : t("Ishara means “sign”", "إشارة تعني «علامة»");
+  const label = shape === 0 ? t("Hello", "مرحبا") : t("means “sign”", "تعني «علامة»");
   if (prefs.textOnly) return null;
   return <div ref={box} className={`hero-orb${awake ? " awake" : ""}`} aria-hidden>
     <canvas ref={canvas} className="hero-glitter" />
