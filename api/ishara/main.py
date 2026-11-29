@@ -160,6 +160,8 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
         if acct["role"] == "coordinator":  # coordinators also get the operator session the console uses
             expires = str(int(time.time()) + 12 * 3600)
             response.set_cookie("ishara_operator", f"{expires}.{signature(expires)}", max_age=12 * 3600, httponly=True, secure=cfg.operator_cookie_secure, samesite="lax", path="/api")
+        else:
+            response.delete_cookie("ishara_operator", path="/api")
         log.info("account sign-in role=%s status=%s", acct["role"], acct["status"])
         return acct
 
@@ -334,9 +336,8 @@ def create_app(cfg: Optional[Settings] = None) -> FastAPI:
         return d.interpreter_view(token)
 
     @app.post("/api/i/{token}/offers/{oid}/accept")
-    def accept(token: str, oid: int) -> dict:
-        d.respond(token, oid, True)
-        return {"ok": True}
+    def accept(token: str, oid: int, series: bool = False) -> dict:
+        return {"ok": True, "accepted": d.respond(token, oid, True, series)}
 
     @app.post("/api/i/{token}/offers/{oid}/decline")
     def decline(token: str, oid: int) -> dict:

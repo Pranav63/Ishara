@@ -770,17 +770,18 @@ for (const lang of ["en", "ar"]) {
   });
 }
 
-test("requester settings open directly as a modal and return focus to their button", async ({ page }) => {
+test("the request page menu has settings, help, evidence, privacy and roadmap", async ({ page }) => {
   await page.goto("/r/preview-token");
-  const trigger = page.getByRole("button", { name: "Display & accessibility", exact: true });
-  await trigger.click();
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  for (const name of ["How Ishara works", "Evidence", "Privacy", "Roadmap"]) await expect(page.getByRole("dialog").or(page.locator(".workspace-menu")).getByText(name, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Display & accessibility", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Display & accessibility", exact: true });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("radio", { name: "Dark", exact: true }).check();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await expect(trigger).toBeFocused();
+  await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeFocused();
 });
 
 test("demo reset stays behind confirmation and the menu retains presentation and view switching", async ({ page }) => {
@@ -1177,12 +1178,14 @@ test("help now offers captions, a video interpreter and an interpreter in person
   await page.route("**/api/r/walk-in-token", route => route.fulfill({ json: { ...request, token: "walk-in-token", status: "reviewing", timeline: [] } }));
   await page.goto("/book");
   await page.getByRole("button", { name: "Help now", exact: true }).click();
-  await expect(page.getByRole("link", { name: /Video interpreter/ })).toHaveAttribute("href", "https://sanadrelay.cda.gov.ae/");
+  await page.getByRole("button", { name: /Video interpreter/ }).click();
+  await expect(page.getByRole("note")).toContainText("not part of Ishara");
+  await expect(page.getByRole("link", { name: /Open Sanad/ })).toHaveAttribute("href", "https://sanadrelay.cda.gov.ae/");
   await page.getByRole("button", { name: /Talk now/ }).click();
   await expect(page.locator("dialog.bridge")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /Interpreter here/ }).click();
-  await page.getByText("Collect documents", { exact: true }).click();
+  await page.getByText("Documents", { exact: true }).click();
   await page.getByLabel("Place name (optional)").fill("Amer centre");
   await page.getByRole("button", { name: "Find an interpreter now" }).click();
   await expect(page.getByText("Choose the area you are in.")).toBeVisible();

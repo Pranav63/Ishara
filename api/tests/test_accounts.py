@@ -35,8 +35,10 @@ def test_interpreter_signs_up_and_a_coordinator_approves(cfg):
         token = c.get("/api/account").json()["interpreter_token"]
         assert c.get(f"/api/i/{token}").status_code == 200
         assert c.get("/api/applications").json() == []
-        # Signing in again keeps the interpreter role, whatever is chosen.
-        assert c.post("/api/account/google", json={"credential": "ok-token-xxxxxxxxxx:noura@example.com", "role": "coordinator"}).json()["role"] == "interpreter"
+        # The same Google account can sign in on the other side (demo: anyone may coordinate) and back, keeping the approval.
+        assert c.post("/api/account/google", json={"credential": "ok-token-xxxxxxxxxx:noura@example.com", "role": "coordinator"}).json()["role"] == "coordinator"
+        back = c.post("/api/account/google", json={"credential": "ok-token-xxxxxxxxxx:noura@example.com", "role": "interpreter"}).json()
+        assert back["role"] == "interpreter" and back["status"] == "active" and back["interpreter_token"] == token
         c.delete("/api/account")
         assert c.get("/api/account").json() is None
 
@@ -46,6 +48,8 @@ def test_coordinators_must_be_on_the_list_outside_demo(cfg):
     with client(live) as c:
         assert c.get("/api/applications").status_code == 401
         assert c.post("/api/account/google", json={"credential": "ok-token-xxxxxxxxxx:someone@example.com", "role": "coordinator"}).status_code == 403
+        c.post("/api/account/google", json={"credential": "ok-token-xxxxxxxxxx:someone@example.com", "role": "interpreter"})
+        assert c.post("/api/account/google", json={"credential": "ok-token-xxxxxxxxxx:someone@example.com", "role": "coordinator"}).status_code == 403  # an interpreter is not let in as a coordinator
         assert c.post("/api/account/google", json={"credential": "ok-token-xxxxxxxxxx:lead@example.com", "role": "coordinator"}).json()["status"] == "active"
         assert c.get("/api/applications").status_code == 200  # the coordinator now has the operator session
         assert c.post("/api/account/profile", json=PROFILE).status_code == 403

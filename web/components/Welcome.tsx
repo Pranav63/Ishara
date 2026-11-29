@@ -12,7 +12,8 @@ import { useStill } from "@/components/Measure";
 import { MotionRoot } from "@/components/Motion";
 import { Interpreter } from "@/components/Onboarding";
 import { OperatorAccess } from "@/components/OperatorAccess";
-import { DisplaySettings, useLanguage, usePreferences } from "@/components/Preferences";
+import { useLanguage, usePreferences } from "@/components/Preferences";
+import { SiteMenu } from "@/components/SiteMenu";
 import { Sparkles } from "@/components/Sparkles";
 import { Story } from "@/components/Story";
 import { TextBridge } from "@/components/TextBridge";
@@ -104,7 +105,7 @@ export function Welcome() {
     <Sparkles />
     <header className="welcome-top">
       <Link className="brand" href="/" aria-label={t("Ishara home", "إشارة، الرئيسية")}><span className="brand-mark" aria-hidden><Hand size={18} /></span><span className="brand-name" translate="no">Ishara</span><span lang="ar">إشارة</span></Link>
-      <div className="welcome-top-actions"><EmergencyButton compact /><DisplaySettings /></div>
+      <div className="welcome-top-actions"><EmergencyButton compact /><SiteMenu /></div>
     </header>
     <main id="main">
       <section className="hero welcome-hero" aria-labelledby="welcome-title">

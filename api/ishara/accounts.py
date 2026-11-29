@@ -82,11 +82,16 @@ class Accounts:
 
     def sign_in(self, who: dict, role: str) -> dict:
         existing = self.get(who["email"])
-        role = existing["role"] if existing else role  # an account keeps the role it signed up with
         if role == "coordinator" and not (self.demo or who["email"] in self.coordinators):
             raise PermissionError("This email is not on the coordinator list. Ask the Ishara team to add it.")
-        if existing:
+        if existing and existing["role"] == role:
             return existing
+        if existing:  # same person, other side: coordinators are checked above; an interpreter keeps any approval
+            row = self.store.one("SELECT interpreter_id FROM accounts WHERE email=?", (who["email"],))
+            status = "active" if role == "coordinator" or row["interpreter_id"] else "pending"
+            with self.store.tx():
+                self.store.x("UPDATE accounts SET role=?, status=? WHERE email=?", (role, status, who["email"]))
+            return self.get(who["email"])
         status = "active" if role == "coordinator" else "pending"
         with self.store.tx():
             self.store.x("INSERT INTO accounts(email, name, role, status, created_at) VALUES (?,?,?,?,?)", (who["email"], who["name"], role, status, time.time()))

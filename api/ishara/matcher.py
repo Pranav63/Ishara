@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from .models import Appointment
 from .places import travel_minutes
 
+SERIES = "already booked for this series"
+
 
 @dataclass
 class Candidate:
@@ -14,8 +16,9 @@ class Candidate:
     reasons: list
 
 
-def rank(interpreters: list, appt: Appointment, busy: set, exclude: set) -> list:
-    """Hard filters first (language, certification, availability), then a weighted score."""
+def rank(interpreters: list, appt: Appointment, busy: set, exclude: set, prefer: frozenset = frozenset()) -> list:
+    """Hard filters first (language, certification, availability), then a weighted score.
+    `prefer` (the interpreter already booked for other visits in a series) goes first, so the person keeps the same face."""
     out = []
     needs_cert = appt.domain in ("medical", "legal")
     for i in interpreters:
@@ -34,5 +37,8 @@ def rank(interpreters: list, appt: Appointment, busy: set, exclude: set) -> list
         if appt.domain in i["domains"] and appt.domain != "other":
             reasons.append(f"{appt.domain} experience")
         reasons.append(f"{round(i['reliability'] * 100)}% reliable")
+        if i["id"] in prefer:
+            score += 1
+            reasons.insert(0, SERIES)
         out.append(Candidate(i, round(score, 4), travel, reasons))
     return sorted(out, key=lambda c: (-c.score, c.interpreter["id"]))

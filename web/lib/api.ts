@@ -66,7 +66,7 @@ export const api = {
   approveApplication: (email: string) => post<{ email: string; status: string }>(`/api/applications/${encodeURIComponent(email)}/approve`),
   escalations: () => call<Escalation[]>("/api/escalations"),
   acknowledge: (rid: string, note: string) => post<Escalation>(`/api/escalations/${rid}/acknowledge`, { note }),
-  accept: (token: string, oid: number) => post(`/api/i/${token}/offers/${oid}/accept`),
+  accept: (token: string, oid: number, series = false) => post(`/api/i/${token}/offers/${oid}/accept${series ? "?series=true" : ""}`),
   decline: (token: string, oid: number) => post(`/api/i/${token}/offers/${oid}/decline`),
   cancel: (token: string, rid: string) => post(`/api/i/${token}/requests/${rid}/cancel`),
   arrival: (token: string, rid: string, minutes: number) => post(`/api/i/${token}/requests/${rid}/arrival`, { minutes }),

@@ -12,7 +12,7 @@ from .briefing import build_briefing, build_summary, confirmation
 from .config import Settings
 from .db import Store
 from .llm import LLM
-from .matcher import rank
+from .matcher import SERIES, rank
 from .models import Appointment, ApprovalIn
 from .parser import parse_rules, refine_with_llm
 from .redact import redact
@@ -184,8 +184,7 @@ class Dispatcher:
                 self.store.x("UPDATE requests SET requester_name=? WHERE id=?", (name, req["id"]))
             self._emit(req["id"], "approved", "requester", {"text": "The requester reviewed and confirmed the appointment details."})
             self._plan(req["id"])
-            # Repeat visits: one booking per date, each matched on its own.
-            # ponytail: no preference for the same interpreter yet; add a bonus in rank() for the series' last interpreter.
+            # Repeat visits: one booking per date. Whoever accepts one is offered the rest (see _offer_series).
             for k in range(1, count):
                 rid, tok = "R-" + secrets.token_hex(6).upper(), secrets.token_urlsafe(24)
                 visit = appt.model_copy(update={"starts_at": appt.starts_at + k * every_days * 86400, "series_index": k + 1})
@@ -202,12 +201,38 @@ class Dispatcher:
         rows = self.store.q("SELECT token, status, appointment FROM requests WHERE json_extract(appointment, '$.series_id')=? ORDER BY json_extract(appointment, '$.starts_at')", (series_id,))
         return [{"token": r["token"], "status": r["status"], "starts_at": json.loads(r["appointment"])["starts_at"]} for r in rows]
 
+    def _siblings(self, rid: str, appt: Appointment) -> list:
+        if not appt.series_id:
+            return []
+        return self.store.q("SELECT * FROM requests WHERE json_extract(appointment, '$.series_id')=? AND id!=? ORDER BY json_extract(appointment, '$.starts_at')", (appt.series_id, rid))
+
+    def _series_people(self, rid: str, appt: Appointment) -> frozenset:
+        return frozenset(r["assigned_id"] for r in self._siblings(rid, appt) if r["assigned_id"])
+
+    def _offer_series(self, rid: str, me: dict) -> None:
+        """After someone accepts one visit in a series, offer them every other open visit they can do."""
+        for sib in self._siblings(rid, self._appt(self._req(rid))):
+            if sib["status"] not in ("dispatching", "replanning") or sib["assigned_id"]:
+                continue
+            had = self.store.one("SELECT id, status, reasons FROM offers WHERE request_id=? AND interpreter_id=?", (sib["id"], me["id"]))
+            if had:  # already offered (mark it as the same series), or they said no to that date
+                reasons = json.loads(had["reasons"])
+                if had["status"] == "pending" and SERIES not in reasons:
+                    self.store.x("UPDATE offers SET reasons=? WHERE id=?", (json.dumps([SERIES, *reasons]), had["id"]))
+                continue
+            appt = self._appt(sib)
+            c = next((c for c in rank([me], appt, self._busy(sib["id"], appt), set(), frozenset([me["id"]]))), None)
+            if not c:
+                continue
+            self._offer(sib["id"], c, sib["wave"], "primary", "pending", self.clock() + self.cfg.offer_ttl_s)
+            self._emit(sib["id"], "offered", "agent", {"text": f"Offered to {me['name']}: {', '.join(c.reasons)}.", "interpreter_id": me["id"]})
+
     def _plan(self, rid: str) -> None:
         """Offer the slot to the next wave of qualified interpreters. Call inside a transaction."""
         req = self._req(rid)
         appt = self._appt(req)
         seen = {r["interpreter_id"] for r in self.store.q("SELECT interpreter_id FROM offers WHERE request_id=?", (rid,))}
-        cands = rank(self._interpreters(), appt, self._busy(rid, appt), seen)
+        cands = rank(self._interpreters(), appt, self._busy(rid, appt), seen, self._series_people(rid, appt))
         if not cands:
             self.store.x("UPDATE requests SET status='escalated' WHERE id=?", (rid,))
             self.store.x("INSERT OR IGNORE INTO escalations(request_id, created_at) VALUES (?,?)", (rid, self.clock()))
@@ -225,42 +250,65 @@ class Dispatcher:
             (rid, c.interpreter["id"], role, status, wave, self.clock(), expires, c.travel_min, json.dumps(c.reasons)),
         )
 
-    def respond(self, token: str, offer_id: int, accept: bool) -> None:
+    def respond(self, token: str, offer_id: int, accept: bool, whole_series: bool = False) -> int:
+        """Accept or decline an offer. With whole_series, also accept this interpreter's open offers
+        for the other visits in the same series. Returns how many visits were accepted."""
         me = self._by_token(token)
         with self.store.tx():
             o = self.store.one("SELECT * FROM offers WHERE id=? AND interpreter_id=?", (offer_id, me["id"]))
             if not o:
                 raise NotFound("offer")
-            if o["status"] != "pending":
-                raise Conflict("This offer is no longer open.")
-            if self.clock() >= o["expires_at"]:
-                raise Conflict("This offer has expired.")
+            self._check_open(o, me, accept)
             rid = o["request_id"]
-            req = self._req(rid)
-            if req["status"] not in ("dispatching", "replanning") or req["assigned_id"]:
-                raise Conflict("This appointment is no longer accepting offers.")
             if not accept:
                 self._set_offer(o["id"], "declined")
                 self._emit(rid, "declined", f"interpreter:{me['id']}", {"text": f"{me['name']} declined."})
                 self._learn(rid, me["id"], "declined")
                 self._replan_if_idle(rid)
-                return
-            if me["id"] in self._busy(rid, self._appt(req)):
-                raise Conflict("You already have an overlapping appointment.")
-            replacing = req["status"] == "replanning"
-            self._set_offer(o["id"], "accepted")
-            self.store.x("UPDATE requests SET assigned_id=?, status='confirmed' WHERE id=?", (me["id"], rid))
-            self._emit(rid, "accepted", f"interpreter:{me['id']}", {"text": f"{me['name']} accepted{' as the replacement' if replacing else ''}."})
-            for other in self.store.q("SELECT o.id, i.name FROM offers o JOIN interpreters i ON i.id=o.interpreter_id WHERE o.request_id=? AND o.status='pending'", (rid,)):
-                self._set_offer(other["id"], "withdrawn")
-                self._emit(rid, "withdrawn", "agent", {"text": f"Withdrew the offer to {other['name']}"})
-            appt = self._appt(req)
-            self.store.x(
-                "UPDATE requests SET briefing=?, confirmation=? WHERE id=?",
-                (json.dumps(build_briefing(appt, o["travel_min"])), json.dumps(confirmation(appt, me["name"], replacing), ensure_ascii=False), rid),
-            )
-            self._emit(rid, "briefing_sent", "agent", {"text": f"Sent {me['name']} a briefing and the requester a confirmation (English and Arabic)."})
-            self._reserve_standby(rid, appt)
+                return 0
+            self._accept(o, me)
+            self._offer_series(rid, me)
+            done = 1
+            if whole_series:
+                for sib in self._siblings(rid, self._appt(self._req(rid))):
+                    mine = self.store.one("SELECT * FROM offers WHERE request_id=? AND interpreter_id=? AND status='pending'", (sib["id"], me["id"]))
+                    try:
+                        if mine:
+                            self._check_open(mine, me, True)
+                            self._accept(mine, me)
+                            done += 1
+                    except Conflict:
+                        continue  # that date is taken or clashes; the rest still go through
+            return done
+
+    def _check_open(self, o: dict, me: dict, accepting: bool) -> None:
+        if o["status"] != "pending":
+            raise Conflict("This offer is no longer open.")
+        if self.clock() >= o["expires_at"]:
+            raise Conflict("This offer has expired.")
+        req = self._req(o["request_id"])
+        if req["status"] not in ("dispatching", "replanning") or req["assigned_id"]:
+            raise Conflict("This appointment is no longer accepting offers.")
+        if accepting and me["id"] in self._busy(req["id"], self._appt(req)):
+            raise Conflict("You already have an overlapping appointment.")
+
+    def _accept(self, o: dict, me: dict) -> None:
+        rid = o["request_id"]
+        req = self._req(rid)
+        replacing = req["status"] == "replanning"
+        self._set_offer(o["id"], "accepted")
+        self.store.x("UPDATE requests SET assigned_id=?, status='confirmed' WHERE id=?", (me["id"], rid))
+        self._emit(rid, "accepted", f"interpreter:{me['id']}", {"text": f"{me['name']} accepted{' as the replacement' if replacing else ''}."})
+        for other in self.store.q("SELECT o.id, i.name FROM offers o JOIN interpreters i ON i.id=o.interpreter_id WHERE o.request_id=? AND o.status='pending'", (rid,)):
+            self._set_offer(other["id"], "withdrawn")
+            self._emit(rid, "withdrawn", "agent", {"text": f"Withdrew the offer to {other['name']}"})
+        appt = self._appt(req)
+        self.store.x(
+            "UPDATE requests SET briefing=?, confirmation=? WHERE id=?",
+            (json.dumps(build_briefing(appt, o["travel_min"])), json.dumps(confirmation(appt, me["name"], replacing), ensure_ascii=False), rid),
+        )
+        self._emit(rid, "briefing_sent", "agent", {"text": f"Sent {me['name']} a briefing and the requester a confirmation (English and Arabic)."})
+        self._reserve_standby(rid, appt)
 
     def _reserve_standby(self, rid: str, appt: Appointment) -> None:
         seen = {r["interpreter_id"] for r in self.store.q("SELECT interpreter_id FROM offers WHERE request_id=?", (rid,))}
@@ -503,7 +551,7 @@ class Dispatcher:
             "SELECT o.*, r.appointment AS appt, r.status AS rstatus, r.requester_name AS rname, r.briefing AS briefing "
             "FROM offers o JOIN requests r ON r.id=o.request_id "
             "WHERE o.interpreter_id=? AND o.status IN ('pending','accepted','standby') AND r.status!='completed' "
-            "ORDER BY o.sent_at DESC LIMIT 20",
+            "ORDER BY CAST(o.sent_at AS INTEGER) DESC, json_extract(r.appointment, '$.starts_at') LIMIT 20",
             (me["id"],),
         )
         items = []

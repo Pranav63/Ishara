@@ -15,7 +15,7 @@ def test_api_flow(cfg):
         snap = c.get(f"/api/requests/{snap['id']}").json()
         tok = {i["id"]: i["token"] for i in c.get("/api/interpreters").json()}
         offer = snap["offers"][0]
-        assert c.post(f"/api/i/{tok[offer['interpreter_id']]}/offers/{offer['id']}/accept").json() == {"ok": True}
+        assert c.post(f"/api/i/{tok[offer['interpreter_id']]}/offers/{offer['id']}/accept").json() == {"ok": True, "accepted": 1}
         assert c.post(f"/api/i/{tok[offer['interpreter_id']]}/offers/{offer['id']}/accept").status_code == 409
         view = c.get(f"/api/r/{snap['token']}").json()
         assert view["status"] == "confirmed" and "offers" not in view and "events" not in view
@@ -173,3 +173,36 @@ def test_booking_for_someone_else_and_weekly_repeats(cfg):
         assert all(s["status"] in ("dispatching", "escalated") for s in series)
         later = c.get(f"/api/r/{series[2]['token']}").json()
         assert later["appointment"]["series_index"] == 3 and later["appointment"]["attendee"] == "Noor" and later["requester_name"] == "Layla"
+
+
+def test_repeat_visits_keep_the_same_interpreter(cfg):
+    with TestClient(create_app(cfg)) as c:
+        snap = c.post("/api/requests", json={"text": MEDICAL}).json()
+        a = snap["appointment"]
+        body = {k: a[k] for k in ("entity", "area", "starts_at", "duration_min", "domain", "language")}
+        c.post(f"/api/r/{snap['token']}/approve", json={**body, "repeat_every_days": 7, "repeat_count": 3})
+        series = c.get(f"/api/r/{snap['token']}").json()["series"]
+        tok = {i["id"]: i["token"] for i in c.get("/api/interpreters").json()}
+        first = c.get(f"/api/requests/{snap['id']}").json()["offers"][0]
+        me = first["interpreter_id"]
+        # Accepting one visit offers them the rest, marked as the same series.
+        c.post(f"/api/i/{tok[me]}/offers/{first['id']}/accept")
+        mine = [i for i in c.get(f"/api/i/{tok[me]}").json()["items"] if i["offer"]["status"] == "pending"]
+        assert len(mine) == 2 and all("already booked for this series" in i["offer"]["reasons"] for i in mine)
+        # A decline on one date leaves the others with them.
+        c.post(f"/api/i/{tok[me]}/offers/{mine[0]['offer']['id']}/decline")
+        assert len([i for i in c.get(f"/api/i/{tok[me]}").json()["items"] if i["offer"]["status"] == "pending"]) == 1
+
+
+def test_accepting_a_whole_series_at_once(cfg):
+    with TestClient(create_app(cfg)) as c:
+        snap = c.post("/api/requests", json={"text": MEDICAL}).json()
+        a = snap["appointment"]
+        body = {k: a[k] for k in ("entity", "area", "starts_at", "duration_min", "domain", "language")}
+        c.post(f"/api/r/{snap['token']}/approve", json={**body, "repeat_every_days": 14, "repeat_count": 4})
+        tok = {i["id"]: i["token"] for i in c.get("/api/interpreters").json()}
+        first = c.get(f"/api/requests/{snap['id']}").json()["offers"][0]
+        out = c.post(f"/api/i/{tok[first['interpreter_id']]}/offers/{first['id']}/accept?series=true").json()
+        assert out == {"ok": True, "accepted": 4}
+        series = c.get(f"/api/r/{snap['token']}").json()["series"]
+        assert [s["status"] for s in series] == ["confirmed"] * 4

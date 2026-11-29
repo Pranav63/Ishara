@@ -1,6 +1,6 @@
 # Ishara evaluation report
 
-Generated 2026-11-28 19:13 Dubai by `python -m evals.run` (from `api/`). The numbers repeat exactly on every run.
+Generated 2026-11-28 20:31 Dubai by `python -m evals.run` (from `api/`). The numbers repeat exactly on every run.
 
 ## 1. Reading appointment messages
 

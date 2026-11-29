@@ -53,13 +53,16 @@ function ProfileForm({ account, onSaved }: { account: Account; onSaved: (a: Acco
     try { onSaved(await api.saveProfile({ name, languages, domains, certified, area })); } catch (err) { setError((err as Error).message); } finally { setSaving(false); }
   }
   return <form className="join-panel join-form" onSubmit={save}>
-    <h2>{t("Tell us how you work", "أخبرنا كيف تعمل")}</h2>
+    <header className="join-form-head">
+      <h2>{t("Tell us how you work", "أخبرنا كيف تعمل")}</h2>
+      <p>{t("Ishara uses this to match you. A coordinator reviews it before offers arrive.", "تستخدم إشارة هذه البيانات لمطابقتك. يراجعها المنسق قبل وصول العروض.")}</p>
+    </header>
     <label className="join-field"><span>{t("Name shown to residents", "الاسم الظاهر للمقيمين")}</span><input value={name} onChange={e => setName(e.target.value)} minLength={2} maxLength={60} required /></label>
-    <fieldset className="join-field"><legend>{t("Sign languages", "لغات الإشارة")}</legend><div className="join-chips">{LANGUAGES.map(l => <label key={l} className="join-chip"><input type="checkbox" checked={languages.includes(l)} onChange={() => toggle(languages, setLanguages, l)} />{languageName(l, lang)}</label>)}</div></fieldset>
-    <fieldset className="join-field"><legend>{t("Visit types you take", "أنواع الزيارات التي تقبلها")}</legend><div className="join-chips">{DOMAINS.map(([k, en, ar]) => <label key={k} className="join-chip"><input type="checkbox" checked={domains.includes(k)} onChange={() => toggle(domains, setDomains, k)} />{t(en, ar)}</label>)}</div></fieldset>
+    <fieldset className="join-field"><legend>{t("Sign languages", "لغات الإشارة")}<small>{t("Choose all you use", "اختر كل ما تستخدمه")}</small></legend><div className="join-chips">{LANGUAGES.map(l => <label key={l} className="join-chip"><input type="checkbox" checked={languages.includes(l)} onChange={() => toggle(languages, setLanguages, l)} />{languages.includes(l) && <Check size={14} strokeWidth={3} aria-hidden />}{languageName(l, lang)}</label>)}</div></fieldset>
+    <fieldset className="join-field"><legend>{t("Visit types you take", "أنواع الزيارات التي تقبلها")}<small>{t("Choose at least one", "اختر واحداً على الأقل")}</small></legend><div className="join-chips">{DOMAINS.map(([k, en, ar]) => <label key={k} className="join-chip"><input type="checkbox" checked={domains.includes(k)} onChange={() => toggle(domains, setDomains, k)} />{domains.includes(k) && <Check size={14} strokeWidth={3} aria-hidden />}{t(en, ar)}</label>)}</div></fieldset>
     <label className="join-field"><span>{t("Area you start from", "المنطقة التي تنطلق منها")}</span><select value={area} onChange={e => setArea(e.target.value)}><option value="">{t("Choose an area", "اختر منطقة")}</option>{areas.map(a => <option key={a} value={a}>{areaName(a, lang)}</option>)}</select></label>
     <label className="setting-row join-cert"><span className="setting-text"><span>{t("I hold an interpreting certification", "لدي شهادة ترجمة معتمدة")}</span><small>{t("Needed for medical and legal visits. A coordinator checks it before approving.", "مطلوبة للزيارات الطبية والقانونية. يتحقق منها المنسق قبل الموافقة.")}</small></span><span className="setting-check"><input type="checkbox" checked={certified} onChange={e => setCertified(e.target.checked)} aria-label={t("I hold an interpreting certification", "لدي شهادة ترجمة معتمدة")} /></span></label>
     {error && <p className="error" role="alert">{error}</p>}
-    <button className="btn primary big" disabled={saving}>{saving ? t("Sending…", "جارٍ الإرسال…") : t("Send for approval", "أرسل للموافقة")}</button>
+    <button className="btn primary" disabled={saving}>{saving ? t("Sending…", "جارٍ الإرسال…") : t("Send for approval", "أرسل للموافقة")}<ArrowRight size={18} aria-hidden className="flip-rtl" /></button>
   </form>;
 }
