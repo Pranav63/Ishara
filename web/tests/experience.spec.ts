@@ -1251,7 +1251,9 @@ test("the emergency sheet points only to official numbers and can show a message
   await page.goto("/book");
   await page.getByRole("button", { name: "Emergency", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "Emergency", exact: true });
-  await expect(sheet).toContainText("Ishara cannot send emergency help");
+  await expect(sheet).toContainText("Ishara cannot send help");
+  await expect(sheet.getByRole("link", { name: /App Store/ })).toHaveAttribute("href", "https://apps.apple.com/ae/app/id1165959800");
+  await expect(sheet.getByRole("link", { name: /Google Play/ })).toHaveAttribute("href", "https://play.google.com/store/apps/details?id=com.dcas.app");
   await expect(sheet.locator(".emergency-call")).toHaveCount(3);
   await expect(sheet.getByRole("link", { name: /999/ })).toHaveAttribute("href", "tel:999");
   await expect(sheet.getByRole("link", { name: "Write the text" })).toHaveAttribute("href", /^sms:5999\?body=Medical%20emergency/);

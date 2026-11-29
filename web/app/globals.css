@@ -1820,20 +1820,32 @@ html.reduce-motion .art *, html.reduce-motion .art { animation: none !important;
 .emergency-btn:active { transform: scale(0.95); }
 .emergency-btn.compact { padding: 0 12px; }
 .welcome-top-actions { display: flex; align-items: center; gap: 4px; }
-.emergency { display: grid; gap: 12px; }
-.emergency-note { padding: 12px 14px; border-radius: 14px; background: var(--rose-soft); color: var(--rose); font-weight: 600; }
+.emergency { display: grid; gap: 14px; }
+.emergency-note { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: var(--ink-2); }
+.emergency-note svg { flex: none; color: var(--rose); }
 .emergency-calls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.emergency-call { display: grid; justify-items: center; gap: 4px; padding: 14px 8px; border-radius: 18px; background: var(--fill); color: var(--ink); text-decoration: none; text-align: center; }
-.emergency-call svg { color: var(--rose); }
-.emergency-call strong { font-size: 26px; letter-spacing: -0.02em; }
-.emergency-call span { font-size: 13px; color: var(--ink-2); }
-.emergency h3 { font-size: 16px; margin-top: 6px; }
-.emergency-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 0; border-radius: 16px; background: var(--surface-soft); color: var(--ink); font: inherit; text-align: start; width: 100%; }
-button.emergency-row { cursor: pointer; }
-.emergency-row > svg { flex: none; color: var(--tint); margin-top: 2px; }
-.emergency-row > span { display: grid; gap: 3px; min-width: 0; }
-.emergency-row small { color: var(--ink-2); font-size: 13px; line-height: 1.4; }
-.emergency-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.emergency-call { display: grid; justify-items: center; gap: 2px; padding: 14px 8px 12px; border-radius: 20px; background: var(--rose-soft); color: var(--ink); text-decoration: none; text-align: center; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s; }
+.emergency-call:hover { box-shadow: inset 0 0 0 2px var(--rose); }
+.emergency-call:active { transform: scale(0.96); }
+.emergency-call-icon { width: 34px; height: 34px; margin-bottom: 4px; border-radius: 50%; display: grid; place-items: center; background: var(--rose); color: #fff; }
+.emergency-call strong { font-size: 28px; line-height: 1.1; letter-spacing: -0.02em; }
+.emergency-call > span:not([class]) { font-size: 13px; color: var(--ink-2); }
+.emergency-call-go { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; padding: 3px 10px; border-radius: 999px; background: var(--rose); color: #fff; font-size: 12px; font-weight: 700; }
+.emergency h3 { font-size: 15px; margin: 4px 0 0; color: var(--ink-2); font-weight: 600; }
+.emergency-list { display: grid; border-radius: 18px; background: var(--surface-soft); overflow: hidden; }
+.emergency-row { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 0; background: none; color: var(--ink); font: inherit; text-align: start; width: 100%; }
+.emergency-row + .emergency-row { border-top: 0.5px solid var(--line-2); }
+button.emergency-row { cursor: pointer; align-items: center; }
+button.emergency-row:hover { background: var(--fill); }
+.emergency-row-icon { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--tint-soft); color: var(--tint); }
+.emergency-row-text { flex: 1; display: grid; gap: 3px; min-width: 0; }
+.emergency-row-text strong { font-size: 15px; }
+.emergency-row small { color: var(--ink-2); font-size: 13px; line-height: 1.45; }
+.emergency-chevron { flex: none; color: var(--ink-3); }
+.emergency-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.emergency-actions .btn.done { color: var(--green); }
+.emergency-actions .btn.store { background: var(--ink); color: var(--bg); }
+.emergency-source { margin: 0; font-size: 12px; color: var(--ink-3); }
 .emergency-show { display: grid; gap: 20px; text-align: center; padding: 8px 0 4px; }
 .emergency-show p { font-size: clamp(26px, 6vw, 40px); font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
 .emergency-show strong { color: var(--rose); }
