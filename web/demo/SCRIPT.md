@@ -5,7 +5,9 @@
 | # | Time | Screen | Caption / narration |
 |---|------|--------|---------------------|
 | 1 | 0:00 | Welcome screen, orb | Ishara books sign language interpreters for Deaf residents, anywhere in the UAE. |
-| | | Three role cards | One screen asks who you are: someone who needs an interpreter, an interpreter, or a coordinator. |
+| | | Two role cards | Ishara has three roles: residents, interpreters and coordinators. |
+| | | | The home page shows only the two public ones: someone who needs an interpreter, or an interpreter. |
+| | | | Coordinators are Ishara's own support team, not end users. We meet them at the end. |
 | 2 | 0:08 | "I need an interpreter", name and +971 mobile | Residents sign up with a name and a mobile. Google is optional. |
 | 3 | 0:15 | Book screen, screenshot added | No typing needed. Add a screenshot of the SMS from the hospital. |
 | | | Reading progress, text appears | It is read on the phone itself. The picture never leaves the device. |
@@ -24,7 +26,10 @@
 | | | Parcel pickup, DHL, location | Her location only picks the nearest area. It stays on the phone. |
 | 9 | 1:35 | Emergency sheet | Emergency shows only official UAE channels, including Abu Dhabi's SMS line 5999 for people of determination. |
 | | | "Show this to someone nearby" | Or a large message asking someone nearby to call for her, in English and Arabic. |
-| 10 | 1:48 | Coordinator console, map | Coordinators see every request live on a UAE map, and step in when no one is free. |
+| 10 | 1:48 | Home, Menu, "Ishara team sign-in" | The third role: coordinators, the Ishara support team. They are staff, not end users. |
+| | | Coordinator sign-in panel | They sign in separately, from Ishara team sign-in in the menu. |
+| | | Coordinator console, map | In the console they see every request live on a UAE map, with each offer and the reason for it. |
+| | | | When no one is free, the request lands in their queue so a person can step in. They also approve new interpreters. |
 | 11 | 1:55 | Evidence page, tabs | We tested it on 51 real-style messages: reading, matching, out-of-scope requests and cost. |
 | | | Cost tab | About a tenth of a cent per request, and hosting at about five dollars a month. |
 | | | Privacy page | Privacy: what each person can see, what is hidden, and when it is deleted. |

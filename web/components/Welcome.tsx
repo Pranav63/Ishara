@@ -2,7 +2,7 @@
 
 import { AnimatePresence, m, useMotionValue, useSpring, useTransform } from "motion/react";
 import { Logo } from "@/components/Logo";
-import { ArrowRight, BadgeCheck, CalendarCheck2, Check, Hand, LayoutDashboard, LogOut, MapPin, MessageSquare, MessagesSquare, UserRound } from "lucide-react";
+import { ArrowRight, BadgeCheck, Check, Hand, LogOut, MapPin, MessageSquare, MessagesSquare, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -22,23 +22,25 @@ import { api, type Account } from "@/lib/api";
 
 type Role = Account["role"];
 const ROLES: Role[] = ["requester", "interpreter", "coordinator"];
+// Coordinators are Ishara's own support team, not people using the service, so the home page
+// offers only the two public roles. Coordinators arrive at /?role=coordinator (from /console or the menu).
+const PUBLIC_ROLES: Role[] = ["requester", "interpreter"];
 
 // A small moving picture of what each person does in Ishara.
 function RoleArt({ role }: { role: Role }) {
   if (role === "requester") return <span className="art art-requester" aria-hidden><span className="art-bubble"><MessageSquare size={16} /><i /><i /></span><span className="art-tick"><Check size={14} strokeWidth={3} /></span></span>;
-  if (role === "interpreter") return <span className="art art-interpreter" aria-hidden><span className="art-pin"><MapPin size={16} /></span><span className="art-route" /><span className="art-hand"><Hand size={18} /></span></span>;
-  return <span className="art art-coordinator" aria-hidden><span className="art-bars"><i /><i /><i /><i /></span><CalendarCheck2 size={16} /></span>;
+  return <span className="art art-interpreter" aria-hidden><span className="art-pin"><MapPin size={16} /></span><span className="art-route" /><span className="art-hand"><Hand size={18} /></span></span>;
 }
 
 // A role card that leans toward the pointer, with a light that follows it.
-function RoleCard({ role, on, title, body, onPick, onHover }: { role: Role; on: boolean; title: string; body: string; onPick: () => void; onHover: (on: boolean) => void }) {
+function RoleCard({ role, on, title, body, points, cta, onPick, onHover }: { role: Role; on: boolean; title: string; body: string; points: string[]; cta: string; onPick: () => void; onHover: (on: boolean) => void }) {
   const still = useStill();
   const ref = useRef<HTMLButtonElement>(null);
   const px = useMotionValue(0), py = useMotionValue(0);
   const spring = { stiffness: 220, damping: 20 };
   const rotateX = useSpring(useTransform(py, [-0.5, 0.5], [7, -7]), spring);
   const rotateY = useSpring(useTransform(px, [-0.5, 0.5], [-9, 9]), spring);
-  const Icon = role === "requester" ? UserRound : role === "interpreter" ? Hand : LayoutDashboard;
+  const Icon = role === "requester" ? UserRound : Hand;
   const move = (e: React.PointerEvent) => {
     const r = ref.current!.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
@@ -52,7 +54,8 @@ function RoleCard({ role, on, title, body, onPick, onHover }: { role: Role; on: 
     <span className="welcome-role-top"><span className="welcome-role-icon" aria-hidden><Icon size={22} /></span><RoleArt role={role} /></span>
     <strong>{title}</strong>
     <span className="welcome-role-body">{body}</span>
-    <span className="welcome-role-cta" aria-hidden>{on ? <Check size={16} strokeWidth={3} /> : <ArrowRight size={16} className="flip-rtl" />}</span>
+    <span className="welcome-role-points">{points.map(p => <span key={p}><Check size={14} strokeWidth={3} aria-hidden />{p}</span>)}</span>
+    <span className="welcome-role-cta"><span className="welcome-role-cta-label">{cta}</span><span className="welcome-role-cta-icon" aria-hidden>{on ? <Check size={16} strokeWidth={3} /> : <ArrowRight size={16} className="flip-rtl" />}</span></span>
   </m.button>;
 }
 
@@ -75,7 +78,7 @@ export function Welcome() {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     api.config().then(c => { setClientId(c.google_client_id ?? null); setDemo(c.demo); setKeyLogin(c.operator_auth_required); }).catch(() => {});
-    api.account().then(a => { setAccount(a); if (a) setRole(a.role); }).catch(() => setAccount(null));
+    api.account().then(a => { setAccount(a); if (a) setRole(r => r ?? a.role); }).catch(() => setAccount(null));
     const asked = new URLSearchParams(location.search).get("role") as Role | null;
     if (asked && ROLES.includes(asked)) setRole(asked);
   }, []);
@@ -95,10 +98,11 @@ export function Welcome() {
   }
   async function signOut() { await api.signOut().catch(() => {}); setAccount(null); setRole(null); }
 
-  const copy: Record<Role, [string, string]> = {
-    requester: [t("I need an interpreter", "أحتاج إلى مترجم"), t("Book for an appointment, or get help right where you are.", "احجز لموعد، أو احصل على المساعدة حيث أنت.")],
-    interpreter: [t("I'm an interpreter", "أنا مترجم"), t("Share your sign languages and area. Offers come once you are approved.", "شارك لغات الإشارة ومنطقتك. تصلك العروض بعد الموافقة.")],
-    coordinator: [t("I'm a coordinator", "أنا منسق"), t("Watch requests, step in when no one is free, approve interpreters.", "تابع الطلبات وتدخّل عند عدم توفر أحد ووافق على المترجمين.")],
+  const copy: Record<"requester" | "interpreter", { title: string; body: string; points: string[]; cta: string }> = {
+    requester: { title: t("I need an interpreter", "أحتاج إلى مترجم"), body: t("Book for an appointment, or get help right where you are.", "احجز لموعد، أو احصل على المساعدة حيث أنت."),
+      points: [t("Paste or screenshot your appointment", "الصق موعدك أو أرفق لقطة شاشة"), t("A matched interpreter confirms, with a backup", "مترجم مناسب يؤكد، مع بديل جاهز")], cta: t("Get started", "ابدأ") },
+    interpreter: { title: t("I'm an interpreter", "أنا مترجم"), body: t("Get offers that fit your sign languages, area and visit types.", "تصلك عروض تناسب لغات الإشارة ومنطقتك وأنواع الزيارات."),
+      points: [t("Sign in with Google, add your profile", "ادخل عبر Google وأضف ملفك"), t("Offers start once the Ishara team approves you", "تبدأ العروض بعد موافقة فريق إشارة")], cta: t("Join or sign in", "انضم أو ادخل") },
   };
   const googleButton = clientId ? <GoogleButton clientId={clientId} lang={lang} dark={dark} onCredential={google} failMessage={t("Google sign-in could not load. Check your connection and try again.", "تعذر تحميل الدخول عبر Google. تحقق من الاتصال وحاول مجدداً.")} /> : null;
 
@@ -114,13 +118,13 @@ export function Welcome() {
         <HeroOrb awake={hover || role !== null} />
         <h1 id="welcome-title">{account ? t(`Welcome back, ${account.name.split(" ")[0]}`, `أهلاً بعودتك ${account.name.split(" ")[0]}`) : t("Every appointment, understood", "كل موعد، مفهوم")}</h1>
         <p className="welcome-sub">{t("Sign language interpreters, anywhere in the UAE.", "مترجمو لغة الإشارة، في كل الإمارات.")}</p>
-        <p className="welcome-lede">{t("Who are you today?", "من أنت اليوم؟")}</p>
+        {role === "coordinator" && <p className="welcome-lede">{t("Ishara team sign-in", "دخول فريق إشارة")}</p>}
 
-        <div className="welcome-roles" role="group" aria-label={t("Who are you today?", "من أنت اليوم؟")}>
-          {ROLES.map((r, i) => <m.div key={r} initial={still ? false : { opacity: 0, y: 30, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ delay: 0.15 + i * 0.1, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>
-            <RoleCard role={r} on={role === r} title={copy[r][0]} body={copy[r][1]} onPick={() => pick(r)} onHover={setHover} />
+        {role !== "coordinator" && <div className="welcome-roles" role="group" aria-label={t("Who are you today?", "من أنت اليوم؟")}>
+          {PUBLIC_ROLES.map((r, i) => <m.div key={r} initial={still ? false : { opacity: 0, y: 30, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ delay: 0.15 + i * 0.1, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>
+            <RoleCard role={r} on={role === r} {...copy[r as "requester" | "interpreter"]} onPick={() => pick(r)} onHover={setHover} />
           </m.div>)}
-        </div>
+        </div>}
 
         <div ref={panel} className="welcome-panel-slot">
           <AnimatePresence mode="wait" initial={false}>
@@ -129,6 +133,7 @@ export function Welcome() {
                 : role === "requester" ? <ResidentForm google={googleButton} onDone={signedIn} account={account?.role === "requester" ? account : null} />
                 : <div className="welcome-staff">
                   <h2>{role === "interpreter" ? t("Sign up or sign in as an interpreter", "سجّل أو ادخل كمترجم") : t("Sign in as a coordinator", "ادخل كمنسق")}</h2>
+                  {role === "coordinator" && <p className="welcome-panel-note">{t("For the Ishara support team. Residents and interpreters, go back to the home page.", "لفريق دعم إشارة. السكان والمترجمون: عودوا إلى الصفحة الرئيسية.")} <Link href="/" onClick={() => setRole(null)}>{t("Home", "الرئيسية")}</Link></p>}
                   {googleButton ?? <p className="small muted">{t("Google sign-in is not set up on this server yet.", "الدخول عبر Google غير مُعد على هذا الخادم بعد.")}</p>}
                   <p className="small muted">{t("Ishara receives only your name and email from Google.", "تتلقى إشارة اسمك وبريدك الإلكتروني فقط من Google.")}</p>
                   {demo && <DemoDoor role={role} />}

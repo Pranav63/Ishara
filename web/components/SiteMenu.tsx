@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BadgeCheck, CircleHelp, Map as MapIcon, Menu, Settings2, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, CircleHelp, Cog, LayoutDashboard, Map as MapIcon, Menu, Settings2, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { HowItWorks } from "@/components/HowItWorks";
@@ -21,9 +21,11 @@ export function SiteMenu() {
         <div className="workspace-actions">
           <button type="button" aria-haspopup="dialog" onClick={() => { close(); setSettings(true); }}><Settings2 size={18} aria-hidden />{t("Display & accessibility", "العرض وإمكانية الوصول")}{arrow}</button>
           <button type="button" aria-haspopup="dialog" onClick={() => { close(); setHelp(true); }}><CircleHelp size={18} aria-hidden />{t("How Ishara works", "كيف تعمل إشارة")}{arrow}</button>
+          <Link href="/behind-the-scenes" onClick={close}><Cog size={18} aria-hidden />{t("Behind the scenes", "خلف الكواليس")}{arrow}</Link>
           <Link href="/evidence" onClick={close}><BadgeCheck size={18} aria-hidden />{t("Evidence", "الأدلة")}{arrow}</Link>
           <Link href="/privacy" onClick={close}><ShieldCheck size={18} aria-hidden />{t("Privacy", "الخصوصية")}{arrow}</Link>
           <a href="/#roadmap" onClick={close}><MapIcon size={18} aria-hidden />{t("Roadmap", "خارطة الطريق")}{arrow}</a>
+          <a href="/?role=coordinator" onClick={close}><LayoutDashboard size={18} aria-hidden />{t("Ishara team sign-in", "دخول فريق إشارة")}{arrow}</a>
         </div>
       </div>}
     </Popover>

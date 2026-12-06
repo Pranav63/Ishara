@@ -22,7 +22,8 @@ await ctx.addInitScript(() => {
       #demo-cap:empty{opacity:0}
       #demo-cap::backdrop,#demo-dot::backdrop{display:none}
       #demo-dot{position:fixed;inset:auto;padding:0;overflow:visible;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:rgba(10,100,216,.35);border:2px solid rgba(10,100,216,.9);z-index:2147483646;pointer-events:none;transition:transform .15s}
-      #demo-dot.down{transform:scale(.6)}`;
+      #demo-dot.down{transform:scale(.6)}
+      nextjs-portal{display:none!important}`;
     document.head.append(css);
     const cap = Object.assign(document.createElement("div"), { id: "demo-cap" });
     const dot = Object.assign(document.createElement("div"), { id: "demo-dot" });
@@ -65,7 +66,13 @@ const scrollTo = async (y, steps = 40) => {
 await page.goto(WEB + "/", { waitUntil: "networkidle" });
 await page.mouse.move(640, 300);
 await say("Ishara books sign language interpreters for Deaf residents, anywhere in the UAE.", 3800);
-await say("One screen asks who you are: someone who needs an interpreter, an interpreter, or a coordinator.", 3600);
+await say("Ishara has three roles: residents, interpreters and coordinators.", 3000);
+await page.locator(".welcome-roles").scrollIntoViewIfNeeded();
+await page.mouse.move(430, 420, { steps: 20 });
+await say("The home page shows only the two public ones: someone who needs an interpreter, or an interpreter.", 2000);
+await page.mouse.move(850, 420, { steps: 20 });
+await wait(1800);
+await say("Coordinators are Ishara's own support team, not end users. We meet them at the end.", 3600);
 
 // 2. Resident sign-up
 await tap(page.getByRole("button", { name: /I need an interpreter/ }));
@@ -138,10 +145,19 @@ await tap(page.getByRole("button", { name: /Show this to someone nearby/ }), 120
 await say("Or a large message asking someone nearby to call for her, in English and Arabic.", 3800);
 await page.keyboard.press("Escape"); await wait(600);
 
-// 10. Coordinator
-await page.goto(WEB + "/console", { waitUntil: "networkidle" });
-await say("Coordinators see every request live on a UAE map, and step in when no one is free.", 4500);
+// 10. Coordinator: the third role, Ishara's support team
+await page.goto(WEB + "/", { waitUntil: "networkidle" });
+await say("The third role: coordinators, the Ishara support team. They are staff, not end users.", 3800);
+await tap(page.getByRole("button", { name: "Menu", exact: true }), 800);
+await say("They sign in separately, from Ishara team sign-in in the menu.", 1200);
+await tap(page.getByRole("link", { name: /Ishara team sign-in/ }), 1500);
+await page.waitForURL(/role=coordinator/);
 await wait(1500);
+await tap(page.getByRole("link", { name: /Demo: explore the console/ }), 1500);
+await page.waitForURL(/\/console/);
+await wait(2500); // let the map draw
+await say("In the console they see every request live on a UAE map, with each offer and the reason for it.", 4200);
+await say("When no one is free, the request lands in their queue so a person can step in. They also approve new interpreters.", 4500);
 
 // 11. Evidence and privacy
 await page.goto(WEB + "/evidence", { waitUntil: "networkidle" });

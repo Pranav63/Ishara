@@ -819,6 +819,8 @@ test("coordinator sign in retains validation and sign out from the grouped menu"
   await page.route("**/api/account", route => route.fulfill({ json: null }));
   await page.goto("/console");
   await expect(page).toHaveURL(/\/\?role=coordinator$/);
+  await expect(page.getByRole("heading", { name: "Sign in as a coordinator" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Who are you today?" })).toBeHidden();
   await page.locator(".workspace-login summary").click();
   await page.getByLabel("Access key", { exact: true }).fill("wrong-key");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -1200,7 +1202,9 @@ test("the first screen asks who you are, and a resident signs up with a name and
   await page.route("**/api/account/resident", async route => { saved = route.request().postDataJSON(); account = { ...resident, ...saved }; await route.fulfill({ json: account }); });
   await page.goto("/book");
   await expect(page).toHaveURL(/\/$/); // booking needs a resident first
-  await expect(page.getByRole("group", { name: "Who are you today?" }).getByRole("button")).toHaveCount(3);
+  // Coordinators are the Ishara team, so the home page offers only the two public roles.
+  await expect(page.getByRole("group", { name: "Who are you today?" }).getByRole("button")).toHaveCount(2);
+  await expect(page.getByText("I'm a coordinator")).toHaveCount(0);
   await page.getByRole("button", { name: /I need an interpreter/ }).click();
   await page.getByLabel("Your name").fill("Layla");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
@@ -1259,4 +1263,15 @@ test("the emergency sheet points only to official numbers and can show a message
   await expect(sheet.getByRole("link", { name: "Write the text" })).toHaveAttribute("href", /^sms:5999\?body=Medical%20emergency/);
   await sheet.getByRole("button", { name: /Show this to someone nearby/ }).click();
   await expect(sheet.locator(".emergency-show")).toContainText("I am Deaf.");
+});
+
+test("behind the scenes explains where AI helps and how rules pick interpreters", async ({ page }) => {
+  await page.route("**/api/account", route => route.fulfill({ json: null }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("link", { name: /Behind the scenes/ }).click();
+  await expect(page).toHaveURL(/\/behind-the-scenes$/);
+  await expect(page.getByRole("heading", { name: "Where rules decide (no AI)" })).toBeVisible();
+  await expect(page.locator(".bts-steps > li")).toHaveCount(11);
+  await expect(page.locator(".bts-example").first()).toContainText("93");
 });
