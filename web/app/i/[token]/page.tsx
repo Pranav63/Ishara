@@ -6,7 +6,6 @@ import { Hand, Inbox, Repeat } from "lucide-react";
 import Link from "next/link";
 import { use, useState } from "react";
 import { MotionRoot } from "@/components/Motion";
-import { Sparkles } from "@/components/Sparkles";
 import { ArrivalControls } from "@/components/ArrivalControls";
 import { DisplaySettings, useLanguage } from "@/components/Preferences";
 import { SiteMenu } from "@/components/SiteMenu";
@@ -37,8 +36,7 @@ export default function InterpreterPage({ params }: { params: Promise<{ token: s
 
   return (
     <MotionRoot>
-      <Sparkles />
-      <main id="main" className="phone">
+        <main id="main" className="phone">
         <header className="requester-top glass"><Link className="brand" href="/" aria-label={t("Ishara home", "إشارة، الرئيسية")}><Logo /></Link><div className="requester-actions"><SiteMenu /></div></header>
         {error && <p className="error" role="alert">{t("Connection lost. These details may be out of date.", "انقطع الاتصال. قد تكون هذه التفاصيل قديمة.")}</p>}
         <m.section className="card interp-hero" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>

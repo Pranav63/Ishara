@@ -10,12 +10,10 @@ import { CoordinatorOverview } from "@/components/CoordinatorOverview";
 import { ActivityDrawer } from "@/components/ActivityDrawer";
 import { Connection, OfflineBanner, ResetButton, useMapPadding } from "@/components/Chrome";
 import { Header } from "@/components/Header";
-import { HeroOrb } from "@/components/HeroOrb";
 import { EmergencyButton } from "@/components/Emergency";
 import { HelpNow } from "@/components/HelpNow";
 import { HowItWorks } from "@/components/HowItWorks";
 import { TextBridge } from "@/components/TextBridge";
-import { Sparkles } from "@/components/Sparkles";
 import { LiveMap } from "@/components/LiveMap";
 import { MotionRoot } from "@/components/Motion";
 import { OfferDock } from "@/components/OfferDock";
@@ -48,8 +46,6 @@ export function Workspace({ role }: { role: "resident" | "coordinator" }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [created, setCreated] = useState<Snapshot | null>(null);
-  const [draft, setDraft] = useState("");
-  const [writing, setWriting] = useState(false);
   const [helpNow, setHelpNow] = useState(false);
   const [talk, setTalk] = useState(false);
   const [remoteUrl, setRemoteUrl] = useState<string | null>(null);
@@ -123,14 +119,12 @@ export function Workspace({ role }: { role: "resident" | "coordinator" }) {
     <HowItWorks open={helpOpen} onClose={() => setHelpOpen(false)} />
     {coordinator && <OfflineBanner online={availability !== "offline"} />}
     {coordinator ? <><main id="main" className="canvas"><LiveMap places={data?.places ?? {}} interpreters={data?.interpreters ?? []} snap={activeSnap} now={now} padding={padding} /></main>{!snap && !compose ? <CoordinatorOverview interpreters={data?.interpreters ?? []} metrics={data?.metrics} onNew={() => setCompose(true)} onActivity={() => setDrawer(true)} onRoster={refresh} /> : <RequesterSheet snap={snap} availability={availability} onRetry={retryService} compose={compose} onComposeChange={setCompose} onCreated={(value) => { if (value) { setCreated(value); setSelectedId(value.id); setCompose(false); } refresh(); }} />}{!compose && <OfferDock key={activeSnap?.id} snap={activeSnap} interpreters={data?.interpreters ?? []} now={now} onDone={refresh} interactive={data?.config.demo === true} />}<ActivityDrawer open={drawer} onClose={() => setDrawer(false)} events={events} metrics={data?.metrics} escalations={data?.escalations} onDone={refresh} /></> : <main id="main" className="resident-main">
-      <Sparkles />
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-aurora" aria-hidden><span /><span /><span /></div>
-        <HeroOrb awake={writing || draft.trim().length > 0} />
+      <section className="hero book-hero" aria-labelledby="hero-title">
+        <p className="home-kicker">{helpNow ? t("Right where you are", "حيث أنت الآن") : t("Paste, check, confirm", "الصق، تحقّق، أكّد")}</p>
         <h1 id="hero-title">{t("Book an interpreter", "احجز مترجماً")}</h1>
-        <div id="request-panel" className="hero-composer glass strong" onFocus={() => setWriting(true)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setWriting(false); }}>
+        <div id="request-panel" className="hero-composer glass strong">
           {helpNow ? <HelpNow head={modes} online={online} remoteUrl={remoteUrl} onTalk={() => setTalk(true)} onCreated={(created) => router.push(`/r/${created.token}`)} />
-            : <RequestComposer head={modes} availability={availability} onRetry={retryService} onDraft={setDraft} onCreated={(created) => router.push(`/r/${created.token}`)} />}
+            : <RequestComposer head={modes} availability={availability} onRetry={retryService} onCreated={(created) => router.push(`/r/${created.token}`)} />}
         </div>
         {talk && <TextBridge onClose={() => setTalk(false)} />}
         {telegram && <p className="telegram-note"><Send size={15} aria-hidden />{t("Prefer Telegram? Forward the message to ", "تفضّل تيليجرام؟ أعد توجيه الرسالة إلى ")}<a href={`https://t.me/${telegram}`} target="_blank" rel="noopener noreferrer" dir="ltr">@{telegram}</a>{t(" and get updates there.", " واستلم التحديثات هناك.")}</p>}

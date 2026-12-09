@@ -7,7 +7,6 @@ import { use, useEffect, useRef, useState } from "react";
 import { RequestHistory } from "@/components/RequestHistory";
 import { forgetRequest, rememberRequest } from "@/lib/request-history";
 import { MotionRoot } from "@/components/Motion";
-import { Sparkles } from "@/components/Sparkles";
 import Link from "next/link";
 import { AgentTimeline } from "@/components/AgentTimeline";
 import { usePreferences } from "@/components/Preferences";
@@ -135,8 +134,7 @@ export default function Requester({ params }: { params: Promise<{ token: string 
 
   return (
     <MotionRoot>
-      <Sparkles />
-      <main id="main" className={root} dir={prefs.lang === "ar" ? "rtl" : "ltr"} lang={prefs.lang}>
+        <main id="main" className={root} dir={prefs.lang === "ar" ? "rtl" : "ltr"} lang={prefs.lang}>
         <AnimatePresence>
           {flash > 0 && prefs.alerts && !prefs.textOnly && !prefs.reducedMotion && (
             <m.div key={flash} className="flash" aria-hidden initial={{ opacity: 0 }} animate={{ opacity: [0, 0.55, 0, 0.55, 0] }} transition={{ duration: 1.3, times: [0, 0.2, 0.45, 0.7, 1] }} />

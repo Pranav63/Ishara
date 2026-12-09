@@ -1,21 +1,27 @@
 "use client";
 
-import { AnimatePresence, m, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "motion/react";
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { m, useScroll, useTransform, type MotionValue } from "motion/react";
 import { Accessibility, ArrowRight, ArrowUp, CalendarPlus, Ear, Eye, Hand, IdCard, Landmark, Mic, Navigation, RefreshCw } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
-import { AgentOrb } from "@/components/AgentCompanion";
-import { CHAPTERS, Visual, card } from "@/components/Journey";
+import { useRef } from "react";
 import { CountUp, useStill } from "@/components/Measure";
+import { Moment } from "@/components/Moment";
 import { useLanguage } from "@/components/Preferences";
 import evidence from "@/lib/evidence.json";
+import { PLACES, SIGNER } from "@/lib/photos";
+
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 function Word({ word, i, n, progress }: { word: string; i: number; n: number; progress: MotionValue<number> }) {
   const opacity = useTransform(progress, [i / n, (i + 1) / n], [0.16, 1]);
   return <m.span style={{ opacity }}>{word} </m.span>;
 }
 
-// One sentence that lights up word by word as it scrolls through the viewport.
+// One sentence that lights up word by word as it scrolls through the viewport, beside a signer's hands.
 function Statement({ still }: { still: boolean }) {
   const { t } = useLanguage();
   const ref = useRef<HTMLDivElement>(null);
@@ -23,47 +29,38 @@ function Statement({ still }: { still: boolean }) {
   const text = t("A phone call should never stand between a Deaf resident and their appointment.", "لا ينبغي أن تقف مكالمة هاتفية بين المقيم الأصم وموعده.");
   const words = text.split(" ");
   return <section ref={ref} className="story-statement">
+    <figure className="statement-photo">
+      <Image src={SIGNER.src} width={SIGNER.w} height={SIGNER.h} sizes="(max-width: 899px) 100vw, 45vw" alt={t(SIGNER.place[0], SIGNER.place[1])} />
+      <figcaption>{t(SIGNER.place[0], SIGNER.place[1])} · <Link href="/credits">{t("Photo credit", "حقوق الصورة")}</Link></figcaption>
+    </figure>
     <p>{still ? text : <><span className="sr-only">{text}</span><span aria-hidden>{words.map((w, i) => <Word key={i} word={w} i={i} n={words.length} progress={scrollYProgress} />)}</span></>}</p>
   </section>;
 }
 
-// The journey pinned in place: each stretch of scrolling flips to the next chapter.
-function PinnedJourney({ still }: { still: boolean }) {
+// Anywhere in the UAE: real places, drifting at different speeds as the band scrolls past.
+function Places({ still }: { still: boolean }) {
   const { t } = useLanguage();
-  const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
-  const [step, setStep] = useState(0);
-  const [dir, setDir] = useState(1);
-  const last = useRef(0);
-  useMotionValueEvent(scrollYProgress, "change", v => {
-    const next = Math.min(CHAPTERS.length - 1, Math.max(0, Math.floor(v * CHAPTERS.length)));
-    if (next !== last.current) { setDir(next > last.current ? 1 : -1); last.current = next; setStep(next); }
-  });
-  const list = <ol className="story-list">{CHAPTERS.map((c, i) => <li key={i}><h3>{t(c.title[0], c.title[1])}</h3><p>{t("Meanwhile, Ishara", "في الأثناء، إشارة")} {t(c.backstage[0], c.backstage[1])}</p>{still && <div className="story-stage small"><article className="deck-card"><Visual step={i} active t={t} /></article></div>}</li>)}</ol>;
-  if (still) return <section id="how-it-works" className="story-journey still" aria-labelledby="story-title"><h2 id="story-title" className="story-heading">{t("How Ishara works for you", "كيف تعمل إشارة من أجلك")}</h2>{list}</section>;
-  const chapter = CHAPTERS[step];
-  return <section ref={ref} id="how-it-works" className="story-journey" style={{ height: `${CHAPTERS.length * 85 + 40}vh` }} aria-labelledby="story-title">
-    <div className="sr-only">{list}</div>
-    <div className="story-sticky" aria-hidden>
-      <div className="story-copy">
-        <h2 id="story-title" className="story-heading">{t("How Ishara works for you", "كيف تعمل إشارة من أجلك")}</h2>
-        <AnimatePresence mode="wait" initial={false}>
-          <m.div key={step} className="story-chapter" initial={{ opacity: 0, y: 24, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: -24, filter: "blur(8px)" }} transition={{ duration: 0.45, ease: [0.32, 0.72, 0, 1] }}>
-            <h3>{t(chapter.title[0], chapter.title[1])}</h3>
-            <p className="story-backstage"><AgentOrb state={chapter.orb} /><span><strong>{t("Meanwhile, Ishara", "في الأثناء، إشارة")}</strong> {t(chapter.backstage[0], chapter.backstage[1])}</span></p>
-          </m.div>
-        </AnimatePresence>
-      </div>
-      <div className="story-stage">
-        <div className="deck">
-          <AnimatePresence initial={false} custom={dir}>
-            <m.article key={step} className="deck-card" custom={dir} variants={card} initial="enter" exit="exit" animate={{ opacity: 1, x: 0, y: 0, scale: 1, rotateY: 0 }} transition={{ type: "spring", stiffness: 150, damping: 20 }}>
-              <Visual step={step} active t={t} />
-            </m.article>
-          </AnimatePresence>
-        </div>
-      </div>
+  const root = useRef<HTMLElement>(null);
+  useGSAP(() => {
+    if (still) return;
+    gsap.matchMedia().add("(min-width: 900px)", () => {
+      gsap.utils.toArray<HTMLElement>(".place", root.current).forEach((el, i) => {
+        gsap.fromTo(el, { yPercent: [10, -6, 14, -2, 8][i % 5] }, { yPercent: [-10, 6, -14, 2, -8][i % 5], ease: "none", scrollTrigger: { trigger: root.current, start: "top bottom", end: "bottom top", scrub: true } });
+      });
+    });
+  }, { scope: root, dependencies: [still] });
+  return <section ref={root} className="story-places" aria-labelledby="places-title">
+    <div className="places-head">
+      <h2 id="places-title">{t("Anywhere in the UAE", "في أي مكان في الإمارات")}</h2>
+      <p>{t("Hospitals, courts, offices and schools in all seven emirates. Travel time is part of every match.", "مستشفيات ومحاكم وجهات ومدارس في الإمارات السبع. وقت التنقل جزء من كل مطابقة.")}</p>
     </div>
+    <ul className="places-band">
+      {PLACES.map(p => <li key={p.src} className="place">
+        <Image src={p.src} width={p.w} height={p.h} sizes="(max-width: 899px) 78vw, 26vw" alt={t(p.place[0], p.place[1])} />
+        <span><strong>{t(p.emirate[0], p.emirate[1])}</strong>{t(p.place[0], p.place[1])}</span>
+      </li>)}
+    </ul>
+    <p className="places-credit"><Link href="/credits">{t("Photo credits", "حقوق الصور")}</Link></p>
   </section>;
 }
 
@@ -109,6 +106,7 @@ function Proof({ still }: { still: boolean }) {
     <p className="proof-links">
       <Link href="/evidence">{t("See the evidence", "اطّلع على الأدلة")}<ArrowRight size={16} aria-hidden className="flip-rtl" /></Link>
       <Link href="/privacy">{t("How your data is protected", "كيف نحمي بياناتك")}<ArrowRight size={16} aria-hidden className="flip-rtl" /></Link>
+      <Link href="/behind-the-scenes">{t("Behind the scenes", "خلف الكواليس")}<ArrowRight size={16} aria-hidden className="flip-rtl" /></Link>
     </p>
   </section>;
 }
@@ -150,8 +148,9 @@ function Closing() {
 export function Story() {
   const still = useStill();
   return <div className="story">
+    <Moment still={still} />
     <Statement still={still} />
-    <PinnedJourney still={still} />
+    <Places still={still} />
     <Ready still={still} />
     <Proof still={still} />
     <Roadmap still={still} />

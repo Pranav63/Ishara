@@ -396,7 +396,6 @@ for (const lang of ["en", "ar"]) {
       await page.setViewportSize({ width, height });
       await expect.poll(() => page.evaluate(() => document.querySelector(".hero-composer")!.getBoundingClientRect().bottom <= innerHeight)).toBe(true);
       await expect(page.getByRole("button", { name: lang === "ar" ? "متابعة" : "Continue", exact: true })).toBeInViewport();
-      await expect(page.locator(".hero-orb")).toBeVisible();
     }
   });
 }
@@ -497,30 +496,25 @@ for (const lang of ["en", "ar"]) {
   });
 }
 
-test("landing has one box: examples cycle, the orb wakes while writing, and nothing is parsed early", async ({ page }) => {
+test("landing has one box: examples cycle and nothing is parsed early", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   let reads = 0;
   await page.route("**/api/parse", route => { reads++; return route.abort(); });
   await page.goto("/book");
   await expect(page.locator(".hero h1")).toHaveText("Book an interpreter");
-  await expect(page.locator(".hero-orb")).not.toHaveClass(/awake/);
   await expect(page.getByRole("list", { name: "Works with messages from", exact: true }).getByRole("listitem")).toHaveText(["SMS", "Email", "WhatsApp"]);
   const message = page.getByLabel("Paste your appointment message");
   const example = page.getByRole("button", { name: "Try an example", exact: true });
   await example.click();
   await expect(message).toHaveValue(/Rashid Hospital/);
-  await expect(page.locator(".hero-orb")).toHaveClass(/awake/);
   await example.click();
   await expect(message).toHaveValue(/Emirates ID/);
   await example.click();
   await expect(message).toHaveValue(/Parent meeting/);
   expect(reads).toBe(0);
-  await message.fill("");
-  await page.locator(".hero h1").click();
-  await expect(page.locator(".hero-orb")).not.toHaveClass(/awake/);
   await openSettings(page);
   await page.getByRole("radio", { name: "Dark", exact: true }).check();
-  await expect(page.locator(".brand")).toHaveCSS("color", "rgb(250, 250, 250)");
+  await expect(page.locator(".brand")).toHaveCSS("color", "rgb(241, 245, 244)");
 });
 
 test("visit prep saves questions on this device and offers them in conversation", async ({ page }) => {
@@ -1038,27 +1032,28 @@ test("conversation falls back to staff typing when the browser has no speech rec
 test("with reduced motion the story is a plain list and the closing button returns to the form", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  const story = page.getByRole("region", { name: "How Ishara works for you", exact: true });
-  await expect(story.locator(".story-list > li")).toHaveCount(5);
-  await expect(story.locator(".story-sticky")).toHaveCount(0);
+  const story = page.getByRole("region", { name: "From one message to a confirmed interpreter", exact: true });
+  await expect(story).toHaveClass(/still/);
+  await expect(story.locator(".m-steps > li")).toHaveCount(5);
+  await expect(story.locator(".pin-spacer")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Ready for the visit", exact: true }).locator(".ready-tile")).toHaveCount(4);
   await page.getByRole("button", { name: "Get started", exact: true }).click();
   await expect(page.getByRole("button", { name: /I need an interpreter/ })).toBeFocused();
 });
 
-test("scrolling the pinned journey flips to the next chapter", async ({ page }) => {
+test("scrolling the pinned moment turns the message into a confirmed booking", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
   const section = page.locator("#how-it-works");
-  await expect(section.locator(".story-sticky")).toHaveCount(1);
-  const [top, height] = await section.evaluate(e => [e.getBoundingClientRect().top + scrollY, (e as HTMLElement).offsetHeight]);
+  await expect(section.locator(".pin-spacer")).toHaveCount(1);
+  const top = await section.evaluate(e => e.getBoundingClientRect().top + scrollY);
   await page.evaluate(y => scrollTo(0, y), top + 20);
-  await expect(section.locator(".story-chapter h3")).toHaveText("You paste the message");
-  await page.evaluate(y => scrollTo(0, y), top + (height - 900) * 0.7);
-  await expect(section.locator(".story-chapter h3")).toHaveText("Mariam is confirmed");
-  await expect(section.locator(".story-sticky")).toBeInViewport();
-  await expect(section.locator(".sr-only .story-list > li")).toHaveCount(5);
+  await expect(section).toHaveAttribute("data-step", "0");
+  await page.evaluate(y => scrollTo(0, y), top + 900 * 3.6 * 0.9);
+  await expect(section).toHaveAttribute("data-step", "4");
+  await expect(section.locator(".m-pin")).toBeInViewport();
+  await expect(section.locator(".m-steps > li")).toHaveCount(5);
 });
 
 test("menu opens the privacy and evidence pages, and evidence shows measured numbers", async ({ page }) => {
@@ -1090,18 +1085,18 @@ test("menu opens the privacy and evidence pages, and evidence shows measured num
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("the hero orb greets quietly and a tap does not move the form", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
+test("the booking form offers both modes and fits a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/book");
-  const orb = page.locator(".hero-orb");
-  await expect(orb).toHaveAttribute("aria-hidden", "true");
-  await expect(orb.locator(".hero-orb-label")).toHaveText("Hello");
   await expect(page.getByRole("group", { name: "What do you need?" }).getByRole("button")).toHaveText(["Appointment", "Help now"]);
-  const before = await page.locator(".hero-composer").boundingBox();
-  await orb.click();
-  expect(await page.locator(".hero-composer").boundingBox()).toEqual(before);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("photo credits list every photo with its licence", async ({ page }) => {
+  await page.goto("/credits");
+  await expect(page.getByRole("heading", { level: 1, name: "Photo credits", exact: true })).toBeVisible();
+  await expect(page.locator(".credits-list li")).toHaveCount(6);
+  await expect(page.locator(".credits-list li").first()).toContainText("CC BY-SA 2.0");
 });
 
 test("the home page shows the measured results with links to check them", async ({ page }) => {
@@ -1269,7 +1264,7 @@ test("behind the scenes explains where AI helps and how rules pick interpreters"
   await page.route("**/api/account", route => route.fulfill({ json: null }));
   await page.goto("/");
   await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await page.getByRole("link", { name: /Behind the scenes/ }).click();
+  await page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: /Behind the scenes/ }).click();
   await expect(page).toHaveURL(/\/behind-the-scenes$/);
   await expect(page.getByRole("heading", { name: "Where rules decide (no AI)" })).toBeVisible();
   await expect(page.locator(".bts-steps > li")).toHaveCount(11);

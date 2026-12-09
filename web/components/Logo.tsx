@@ -13,8 +13,7 @@ export function ArabicWord({ height = 14 }: { height?: number }) {
   </svg>;
 }
 
-// A small glass sphere, like the orb on the first screen, holding an open hand: hello.
-// (The "I love you" hand reads as rock horns at this size, so it lives in the big orb with its label.)
+// A teal tile holding an open hand: hello.
 export function LogoMark() {
   return <span className="logo-mark" aria-hidden><HandHello strokeWidth={2.2} /></span>;
 }
