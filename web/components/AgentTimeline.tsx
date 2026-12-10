@@ -29,6 +29,10 @@ const COPY: Record<string, [Line, Line, "ok" | "warn" | ""]> = {
   reliability_updated: [one("Updated interpreter reliability from the outcome"), one("حدّثت موثوقية المترجم بناءً على النتيجة"), ""],
 };
 
+// Steps fall into four stages so a long run of events reads as a short story.
+const STAGE: Record<string, number> = { received: 0, parsed: 0, approved: 1, offered: 2, declined: 2, expired: 2, standby_reserved: 2, backup_promoted: 2, no_match: 2, coordinator_acknowledged: 2, accepted: 2, briefing_sent: 3, arrival_updated: 3, interpreter_cancelled: 3, completed: 3, reliability_updated: 3 };
+const STAGES: [string, string][] = [["Message", "الرسالة"], ["Confirmed", "التأكيد"], ["Matching", "المطابقة"], ["Visit", "الزيارة"]];
+
 const NOW: Partial<Record<Snapshot["status"], [string, string]>> = {
   parsing: ["Reading your message", "أقرأ رسالتك"],
   dispatching: ["Waiting for an interpreter to accept", "بانتظار قبول مترجم"],
@@ -48,18 +52,26 @@ export function AgentTimeline({ items, status, waitingForCoordinator = false, de
   }
   const now = waitingForCoordinator ? ["Waiting for a coordinator", "بانتظار المنسق"] : NOW[status];
   const Heading = heading;
+  // One group per stage, in stage order; a late step (a backup kept ready) joins its own stage.
+  const groups = STAGES.map((_, stage) => ({ stage, rows: rows.filter(row => (STAGE[row.kind] ?? 2) === stage) })).filter(group => group.rows.length);
   return <div className="agent-timeline">
     <div className="timeline-head"><AgentOrb state={waitingForCoordinator ? "escalated" : status} /><Heading className="timeline-title">{t("What Ishara has done", "ما قامت به إشارة")}</Heading></div>
-    <ol className="timeline">
-      {rows.map(row => {
-        const [en, ar, tone] = COPY[row.kind];
-        return <li key={row.id} className={tone || undefined}>
-          <span className="tl-dot" aria-hidden />
-          <div className="tl-body"><p>{(isAr ? ar : en)(number.format(row.count), row.count)}</p>{detailed && row.text && <p className="tl-detail" dir="auto">{row.text}</p>}</div>
-          <time className="num" dateTime={new Date(row.ts * 1000).toISOString()}>{clock.format(row.ts * 1000)}</time>
-        </li>;
-      })}
-      {now && <li className="now" aria-current="step"><span className="tl-dot" aria-hidden /><div className="tl-body"><p>{isAr ? now[1] : now[0]}</p></div></li>}
-    </ol>
+    {now && <p className={`tl-now${waitingForCoordinator ? " warn" : ""}`} aria-current="step"><span className="tl-dot" aria-hidden />{isAr ? now[1] : now[0]}</p>}
+    {groups.map(group => <section key={group.stage} className="tl-group">
+      <p className="tl-stage">{isAr ? STAGES[group.stage][1] : STAGES[group.stage][0]}</p>
+      <ol className="timeline">
+        {group.rows.map(row => {
+          const [en, ar, tone] = COPY[row.kind];
+          const title = (isAr ? ar : en)(number.format(row.count), row.count);
+          const time = <time className="num" dateTime={new Date(row.ts * 1000).toISOString()}>{clock.format(row.ts * 1000)}</time>;
+          return <li key={row.id} className={tone || undefined}>
+            <span className="tl-dot" aria-hidden />
+            {detailed && row.text
+              ? <details className="tl-body"><summary><span>{title}</span>{time}</summary><p className="tl-detail" dir="auto">{row.text}</p></details>
+              : <div className="tl-body"><p className="tl-line"><span>{title}</span>{time}</p></div>}
+          </li>;
+        })}
+      </ol>
+    </section>)}
   </div>;
 }

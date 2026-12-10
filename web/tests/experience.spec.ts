@@ -826,7 +826,7 @@ test("coordinator sign in retains validation and sign out from the grouped menu"
   await openMenu(page);
   await expect(page.locator(".workspace-reset")).toHaveCount(0);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Every appointment, understood" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Ishara team sign-in" })).toBeVisible();
   expect(authenticated).toBe(false);
 });
 

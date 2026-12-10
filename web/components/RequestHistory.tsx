@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, m } from "motion/react";
-import { Archive, ArchiveRestore, ArrowUpRight, CalendarDays, ChevronDown, History, Inbox, Search, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronDown, ChevronRight, History, Inbox, Search, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { LiquidThumb } from "@/components/LiquidThumb";
@@ -135,8 +135,6 @@ export function RequestHistory({ coordinator = false, onSelect }: { coordinator?
             </button>)}
           </div>
           <label className="history-search"><Search size={18} aria-hidden /><span className="sr-only">{t("Search requests", "البحث في الطلبات")}</span><input type="search" value={filters.query} maxLength={120} placeholder={t("Place, name or request ID", "المكان أو الاسم أو رقم الطلب")} onChange={e => update("query", e.target.value)} /></label>
-        </div>
-        <div className="history-filter-row">
           <select aria-label={t("Request status", "حالة الطلب")} value={filters.status} onChange={e => update("status", e.target.value as HistoryFilters["status"])}><option value="">{t("All statuses", "جميع الحالات")}</option>{Object.entries(STATES).map(([value, text]) => <option key={value} value={value}>{text[lang === "ar" ? 1 : 0]}</option>)}</select>
           <button type="button" className="btn small history-filter-toggle" aria-expanded={showFilters} aria-controls={filterId} onClick={() => setShowFilters(value => !value)}><SlidersHorizontal size={16} aria-hidden />{t("Filters", "عوامل التصفية")}{extraCount > 0 && ` · ${extraCount}`}<ChevronDown size={16} aria-hidden /></button>
         </div>
@@ -151,7 +149,7 @@ export function RequestHistory({ coordinator = false, onSelect }: { coordinator?
           </m.div>}
         </AnimatePresence>
       </div>
-      <div className="history-results"><p className="small muted" role="status">{loading ? t("Updating requests…", "جارٍ تحديث الطلبات…") : `${rows.length} ${t("shown", "معروضة")}${coordinator && rows.length === 100 ? t(" · First 100 matches; narrow your filters", " · أول ١٠٠ نتيجة؛ حدد عوامل التصفية") : ""}`}</p><div className="history-list-actions">{changed && <button type="button" className="btn small" onClick={() => setFilters(HISTORY_FILTERS)}>{t("Clear filters", "مسح التصفية")}</button>}{!archived && rows.length > 0 && <button type="button" className="btn small" disabled={busy || loading} onClick={() => { setBulk(rows); setError(null); }}><Archive size={16} aria-hidden />{t("Archive all shown", "أرشفة جميع المعروضة")}</button>}</div></div>
+      <div className="history-results"><p className="small muted" role="status">{loading ? t("Updating requests…", "جارٍ تحديث الطلبات…") : `${rows.length} ${rows.length === 1 ? t("request", "طلب") : t("requests", "طلبات")}${coordinator && rows.length === 100 ? t(" · First 100 matches; narrow your filters", " · أول ١٠٠ نتيجة؛ حدد عوامل التصفية") : ""}`}</p><div className="history-list-actions">{changed && <button type="button" className="btn small" onClick={() => setFilters(HISTORY_FILTERS)}>{t("Clear filters", "مسح التصفية")}</button>}{!archived && rows.length > 0 && <button type="button" className="btn small" disabled={busy || loading} onClick={() => { setBulk(rows); setError(null); }}><Archive size={16} aria-hidden />{t("Archive all shown", "أرشفة جميع المعروضة")}</button>}</div></div>
       {notice && <p className="history-status" role="status">{notice}</p>}
       {invalidDates && <p className="error" role="alert">{t("The end date must be on or after the start date.", "يجب أن يكون تاريخ النهاية في تاريخ البداية أو بعده.")}</p>}
       {error && <p className="error" role="alert">{error} <button type="button" className="btn small" onClick={() => setRevision(value => value + 1)}>{t("Try again", "حاول مجدداً")}</button></p>}
@@ -159,12 +157,12 @@ export function RequestHistory({ coordinator = false, onSelect }: { coordinator?
       <ul className="request-history-list" aria-busy={loading || busy}>
         <AnimatePresence initial={false}>
         {rows.map((row, i) => <m.li key={row.id} layout className={`tone-${TONES[row.status]}`} initial={{ opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1, transition: { delay: Math.min(i, 8) * 0.04, type: "spring", stiffness: 260, damping: 26 } }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.18 } }}>
-          {coordinator ? <button type="button" className="history-request" disabled={busy || loading} onClick={() => select(row.id)}><HistoryCopy row={row} lang={lang} showName /><ArrowUpRight size={18} aria-hidden /></button> : <Link className="history-request" href={`/r/${row.token}`} onClick={() => setOpen(false)}><HistoryCopy row={row} lang={lang} /><ArrowUpRight size={18} aria-hidden /></Link>}
+          {coordinator ? <button type="button" className="history-request" disabled={busy || loading} onClick={() => select(row.id)}><HistoryCopy row={row} lang={lang} showName /><ChevronRight size={18} aria-hidden className="flip-rtl" /></button> : <Link className="history-request" href={`/r/${row.token}`} onClick={() => setOpen(false)}><HistoryCopy row={row} lang={lang} /><ChevronRight size={18} aria-hidden className="flip-rtl" /></Link>}
           <div className="history-row-actions"><button type="button" className="icon-btn" disabled={busy || loading} title={archived ? t("Restore request", "استعادة الطلب") : t("Archive request", "أرشفة الطلب")} aria-label={t(`${archived ? "Restore" : "Archive"} ${row.appointment.entity}`, `${archived ? "استعادة" : "أرشفة"} ${row.appointment.entity}`)} onClick={() => archive(row)}>{archived ? <ArchiveRestore size={18} aria-hidden /> : <Archive size={18} aria-hidden />}</button>
           {!coordinator && row.token && <button type="button" className="icon-btn" disabled={busy} title={t("Remove from this browser", "حذف من هذا المتصفح")} aria-label={t(`Remove ${row.appointment.entity} from this browser`, `حذف ${row.appointment.entity} من هذا المتصفح`)} onClick={() => remove(row.token!)}><X size={16} aria-hidden /></button>}</div>
         </m.li>)}
         </AnimatePresence>
-        {missing.map(token => <li key={token}><Link className="history-request" href={`/r/${token}`} onClick={() => setOpen(false)}><span>{t("Saved request", "طلب محفوظ")}<small>{t("Could not refresh. Open your private link to retry. Status and date filters cannot check this request.", "تعذر التحديث. افتح رابطك الخاص للمحاولة مجدداً. لا يمكن التحقق من حالته أو تاريخه للتصفية.")}</small></span><ArrowUpRight size={18} aria-hidden /></Link><button type="button" className="icon-btn" disabled={busy} aria-label={t("Remove saved link", "حذف الرابط المحفوظ")} onClick={() => remove(token)}><X size={16} aria-hidden /></button></li>)}
+        {missing.map(token => <li key={token}><Link className="history-request history-missing" href={`/r/${token}`} onClick={() => setOpen(false)}><span className="history-day" aria-hidden><Inbox size={18} /></span><span className="history-copy"><strong>{t("Couldn't load this request", "تعذر تحميل هذا الطلب")}</strong><small>{t("Open it to try again.", "افتحه للمحاولة مجدداً.")}</small></span><ChevronRight size={18} aria-hidden className="flip-rtl" /></Link><div className="history-row-actions"><button type="button" className="icon-btn" disabled={busy} aria-label={t("Remove saved link", "حذف الرابط المحفوظ")} onClick={() => remove(token)}><X size={16} aria-hidden /></button></div></li>)}
       </ul>
       <p className="small muted history-scope"><ShieldCheck size={15} aria-hidden />{coordinator ? t("Archives are shared with coordinators. Archiving does not cancel matching.", "الأرشيف مشترك بين المنسقين. الأرشفة لا تلغي البحث عن مترجم.") : t("Links stay in this browser. Archiving does not cancel a request.", "تبقى الروابط في هذا المتصفح. الأرشفة لا تلغي الطلب.")}</p>
     </Modal>
@@ -178,5 +176,14 @@ export function RequestHistory({ coordinator = false, onSelect }: { coordinator?
 
 function HistoryCopy({ row, lang, showName = false }: { row: HistoryEntry; lang: "en" | "ar"; showName?: boolean }) {
   const state = STATES[row.status];
-  return <span className="history-copy"><small className="history-state">{state[lang === "ar" ? 1 : 0]}</small><strong dir="auto">{showName && row.requester_name ? `${row.requester_name} · ` : ""}{row.appointment.entity}</strong><small className="history-when"><CalendarDays size={14} aria-hidden />{new Intl.DateTimeFormat(lang === "ar" ? "ar-AE" : "en-GB", { timeZone: "Asia/Dubai", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(row.appointment.starts_at * 1000)}</small><small className="history-id"><bdi>{row.id}</bdi></small></span>;
+  const at = row.appointment.starts_at * 1000;
+  const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang === "ar" ? "ar-AE" : "en-GB", { timeZone: "Asia/Dubai", ...o }).format(at);
+  return <>
+    <span className="history-day" aria-hidden><b>{fmt({ day: "numeric" })}</b><small>{fmt({ month: "short" })}</small></span>
+    <span className="history-copy">
+      <strong dir="auto">{showName && row.requester_name ? `${row.requester_name} · ` : ""}{row.appointment.entity}</strong>
+      <small className="history-when"><span className="sr-only">{fmt({ day: "numeric", month: "long" })}, </span>{fmt({ weekday: "short" })} · {fmt({ hour: "2-digit", minute: "2-digit" })}<span className="history-id"> · <bdi>{row.id}</bdi></span></small>
+    </span>
+    <small className="history-state">{state[lang === "ar" ? 1 : 0]}</small>
+  </>;
 }

@@ -25,13 +25,12 @@ const ROLES: Role[] = ["requester", "interpreter", "coordinator"];
 const PUBLIC_ROLES: Role[] = ["requester", "interpreter"];
 
 // A role card: a number, who it is for, what happens, and one clear button.
-function RoleCard({ role, n, on, title, body, points, cta, onPick }: { role: Role; n: string; on: boolean; title: string; body: string; points: string[]; cta: string; onPick: () => void }) {
+function RoleCard({ role, n, on, title, body, cta, onPick }: { role: Role; n: string; on: boolean; title: string; body: string; cta: string; onPick: () => void }) {
   const Icon = role === "requester" ? UserRound : Hand;
   return <button type="button" className={`welcome-role role-${role}${on ? " on" : ""}`} aria-pressed={on} onClick={onPick}>
     <span className="welcome-role-top"><span className="welcome-role-num" aria-hidden>{n}</span><span className="welcome-role-icon" aria-hidden><Icon size={22} /></span></span>
     <strong>{title}</strong>
     <span className="welcome-role-body">{body}</span>
-    <span className="welcome-role-points">{points.map(p => <span key={p}><Check size={14} strokeWidth={3} aria-hidden />{p}</span>)}</span>
     <span className="welcome-role-cta"><span className="welcome-role-cta-label">{cta}</span><span className="welcome-role-cta-icon" aria-hidden>{on ? <Check size={16} strokeWidth={3} /> : <ArrowRight size={16} className="flip-rtl" />}</span></span>
   </button>;
 }
@@ -74,11 +73,10 @@ export function Welcome() {
   }
   async function signOut() { await api.signOut().catch(() => {}); setAccount(null); setRole(null); }
 
-  const copy: Record<"requester" | "interpreter", { title: string; body: string; points: string[]; cta: string }> = {
-    requester: { title: t("I need an interpreter", "أحتاج إلى مترجم"), body: t("Book for an appointment, or get help right where you are.", "احجز لموعد، أو احصل على المساعدة حيث أنت."),
-      points: [t("Paste or screenshot your appointment", "الصق موعدك أو أرفق لقطة شاشة"), t("A matched interpreter confirms, with a backup", "مترجم مناسب يؤكد، مع بديل جاهز")], cta: t("Get started", "ابدأ") },
-    interpreter: { title: t("I'm an interpreter", "أنا مترجم"), body: t("Get offers that fit your sign languages, area and visit types.", "تصلك عروض تناسب لغات الإشارة ومنطقتك وأنواع الزيارات."),
-      points: [t("Sign in with Google, add your profile", "ادخل عبر Google وأضف ملفك"), t("Offers start once the Ishara team approves you", "تبدأ العروض بعد موافقة فريق إشارة")], cta: t("Join or sign in", "انضم أو ادخل") },
+  const staff = role === "coordinator" && account?.role !== "coordinator";
+  const copy: Record<"requester" | "interpreter", { title: string; body: string; cta: string }> = {
+    requester: { title: t("I need an interpreter", "أحتاج إلى مترجم"), body: t("Book for an appointment, or get help right where you are.", "احجز لموعد، أو احصل على المساعدة حيث أنت."), cta: t("Get started", "ابدأ") },
+    interpreter: { title: t("I'm an interpreter", "أنا مترجم"), body: t("Get offers that fit your sign languages, area and visit types.", "تصلك عروض تناسب لغات الإشارة ومنطقتك وأنواع الزيارات."), cta: t("Join or sign in", "انضم أو ادخل") },
   };
   const googleButton = clientId ? <GoogleButton clientId={clientId} lang={lang} dark={dark} onCredential={google} failMessage={t("Google sign-in could not load. Check your connection and try again.", "تعذر تحميل الدخول عبر Google. تحقق من الاتصال وحاول مجدداً.")} /> : null;
 
@@ -93,16 +91,15 @@ export function Welcome() {
         <div className="home-hero-body">
           <div className="home-hero-copy">
             <p className="home-kicker">{t("Sign language interpreters · all seven emirates", "مترجمو لغة الإشارة · في الإمارات السبع")}</p>
-            <h1 id="welcome-title">{account ? t(`Welcome back, ${account.name.split(" ")[0]}`, `أهلاً بعودتك ${account.name.split(" ")[0]}`) : t("Every appointment, understood", "كل موعد، مفهوم")}</h1>
-            <p className="welcome-sub">{t("Send the message you got from the hospital, court or office. Ishara finds a qualified interpreter and keeps a backup ready.", "أرسل الرسالة التي وصلتك من المستشفى أو المحكمة أو الجهة. تجد إشارة مترجماً مؤهلاً وتُبقي بديلاً جاهزاً.")}</p>
-            {role === "coordinator" && <p className="welcome-lede">{t("Ishara team sign-in", "دخول فريق إشارة")}</p>}
-            <button type="button" className="welcome-now" onClick={() => setTalk(true)}><MessagesSquare size={18} aria-hidden /><span><strong>{t("Need to talk right now?", "تحتاج إلى التحدث الآن؟")}</strong> {t("Open live captions. No account needed.", "افتح الترجمة النصية المباشرة. بلا حساب.")}</span></button>
+            <h1 id="welcome-title">{staff ? t("Ishara team sign-in", "دخول فريق إشارة") : account && (!role || role === account.role) ? t(`Welcome back, ${account.name.split(" ")[0]}`, `أهلاً بعودتك ${account.name.split(" ")[0]}`) : t("Every appointment, understood", "كل موعد، مفهوم")}</h1>
+            <p className="welcome-sub">{staff ? t("For the Ishara support team: review requests and the interpreter roster.", "لفريق دعم إشارة: مراجعة الطلبات وقائمة المترجمين.") : t("Paste the message from the hospital, court or office. We find the interpreter, with a backup.", "الصق رسالة المستشفى أو المحكمة أو الجهة. نجد لك المترجم، مع بديل جاهز.")}</p>
           </div>
           {role !== "coordinator" && <div className="welcome-roles" role="group" aria-label={t("Who are you today?", "من أنت اليوم؟")}>
             {PUBLIC_ROLES.map((r, i) => <m.div key={r} initial={still ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 + i * 0.08, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>
               <RoleCard role={r} n={`0${i + 1}`} on={role === r} {...copy[r as "requester" | "interpreter"]} onPick={() => pick(r)} />
             </m.div>)}
           </div>}
+          {!staff && <button type="button" className="welcome-now" onClick={() => setTalk(true)}><MessagesSquare size={18} aria-hidden /><span><strong>{t("Need to talk right now?", "تحتاج إلى التحدث الآن؟")}</strong> {t("Live captions, no account.", "ترجمة نصية مباشرة، بلا حساب.")}</span></button>}
         </div>
 
         <div ref={panel} className="welcome-panel-slot">
@@ -113,9 +110,9 @@ export function Welcome() {
                 : <div className="welcome-staff">
                   <h2>{role === "interpreter" ? t("Sign up or sign in as an interpreter", "سجّل أو ادخل كمترجم") : t("Sign in as a coordinator", "ادخل كمنسق")}</h2>
                   {role === "coordinator" && <p className="welcome-panel-note">{t("For the Ishara support team. Residents and interpreters, go back to the home page.", "لفريق دعم إشارة. السكان والمترجمون: عودوا إلى الصفحة الرئيسية.")} <Link href="/" onClick={() => setRole(null)}>{t("Home", "الرئيسية")}</Link></p>}
+                  {demo && <DemoDoor role={role} />}
                   {googleButton ?? <p className="small muted">{t("Google sign-in is not set up on this server yet.", "الدخول عبر Google غير مُعد على هذا الخادم بعد.")}</p>}
                   <p className="small muted">{t("Ishara receives only your name and email from Google.", "تتلقى إشارة اسمك وبريدك الإلكتروني فقط من Google.")}</p>
-                  {demo && <DemoDoor role={role} />}
                   {role === "coordinator" && keyLogin && <OperatorAccess session={null} onChange={s => { if (s.authenticated) router.push("/console"); }} />}
                 </div>}
               {error && <p className="error" role="alert">{error}</p>}

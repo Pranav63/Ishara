@@ -32,7 +32,7 @@ export function ArrivalControls({ token, requestId, arrival, onDone }: { token: 
       </p>
       <div className="arrival-actions">
         {[5, 10, 15].map((minutes) => <button key={minutes} className="btn small" disabled={busy} onClick={() => share(minutes)} aria-label={t(`I will arrive in ${minutes} minutes`, `سأصل خلال ${minutes} دقيقة`)}>{minutes} {t("min", "دقيقة")}</button>)}
-        <button className="btn small primary" disabled={busy} onClick={() => share(0)}>{t("I have arrived", "وصلت")}</button>
+        <button className="btn small arrived" disabled={busy} onClick={() => share(0)}>{t("I have arrived", "وصلت")}</button>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
     </section>

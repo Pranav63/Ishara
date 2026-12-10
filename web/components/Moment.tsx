@@ -88,8 +88,7 @@ export function Moment({ still }: { still: boolean }) {
       scrollTrigger: { trigger: q(".m-pin")[0], start: "top top", end: "+=360%", pin: true, scrub: 0.6, invalidateOnRefresh: true,
         onUpdate: s => setStep(Math.min(4, Math.floor(s.progress * 5))) },
     });
-    tl.from(q(".m-sms"), { y: 60, opacity: 0, duration: 0.6 })
-      .to(q(".m-f"), { backgroundSize: "100% 100%", duration: 0.5, stagger: 0.12 }, "+=0.2")
+    tl.to(q(".m-f"), { backgroundSize: "100% 100%", duration: 0.5, stagger: 0.12 }, 0.3)
       .from(q(".m-card"), { opacity: 0, y: 30, duration: 0.4 }, "<0.2")
       .from(q(".m-row dt"), { opacity: 0, duration: 0.3, stagger: 0.06 }, "<");
     for (const k of ["place", "area", "when"]) tl.from(q(`.m-row[data-k="${k}"] dd`), { x: from(k, "x"), y: from(k, "y"), duration: 0.7, ease: "power3.out" }, "<0.08");

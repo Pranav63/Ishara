@@ -58,7 +58,7 @@ export function OfferDock({ snap, interpreters, now, onDone, interactive = true 
           const frac = Math.max(0, Math.min(1, (o.expires_at - now) / Math.max(1, o.expires_at - o.sent_at)));
           const backup = o.wave === 0;
           return (
-            <m.article key={o.id} className="note offer" layout initial={{ opacity: 0, y: 24, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.96, transition: { duration: 0.18 } }} transition={{ type: "spring", stiffness: 380, damping: 30 }}>
+            <m.article key={o.id} className="note offer" style={{ "--p": frac } as React.CSSProperties} layout initial={{ opacity: 0, y: 24, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.96, transition: { duration: 0.18 } }} transition={{ type: "spring", stiffness: 380, damping: 30 }}>
               <PhoneBar label={interactive ? t("Interpreter phone · demo", "هاتف المترجم · تجربة") : t("Awaiting interpreter response", "بانتظار رد المترجم")} />
               <div className="note-head">
                 <span className="avatar" aria-hidden>{initials(it?.name ?? "?")}</span>
@@ -66,12 +66,11 @@ export function OfferDock({ snap, interpreters, now, onDone, interactive = true 
                   <strong>{it?.name}</strong>
                   <small>{backup ? t("Backup offer", "عرض احتياطي") : t("New offer", "عرض جديد")}</small>
                 </div>
-                <span className="offer-ring num" style={{ "--p": frac } as React.CSSProperties} aria-label={t(`${left} seconds left`, `${left} ثانية متبقية`)}>{left}<small>{t("s", "ث")}</small></span>
+                <span className={`offer-left num${left <= 10 ? " low" : ""}`} aria-label={t(`${left} seconds left`, `${left} ثانية متبقية`)}>{left}{t("s", "ث")}</span>
               </div>
-              {snap && <div className="offer-job">
-                <p><MapPin size={15} aria-hidden /><span dir="auto">{snap.appointment.entity}</span></p>
-                <p><Clock size={15} aria-hidden /><span>{when(snap.appointment.starts_at)}</span></p>
-              </div>}
+              <span className="offer-timer" aria-hidden />
+              {snap && <p className="offer-line"><MapPin size={14} aria-hidden /><span dir="auto">{snap.appointment.entity}</span><span aria-hidden>·</span><span>{when(snap.appointment.starts_at)}</span></p>}
+              <ul className="offer-chips">{o.reasons.slice(0, 3).map(reason => <li key={reason}>{reason}</li>)}</ul>
               <button type="button" className="offer-why" aria-haspopup="dialog" onClick={() => setDetail({ name: it?.name ?? "", reasons: o.reasons, backup })}><Info size={15} aria-hidden />{t(`Why ${it?.name}`, `سبب اختيار ${it?.name}`)}</button>
               {interactive && (
                 <div className="offer-actions">
@@ -98,9 +97,9 @@ export function OfferDock({ snap, interpreters, now, onDone, interactive = true 
               <>
                 <ArrivalControls token={assigned.token} requestId={snap!.id} arrival={snap!.arrival} onDone={onDone} />
                 <textarea className="visit-notes" rows={2} aria-label={t("Visit notes", "ملاحظات الزيارة")} name="notes" autoComplete="off" placeholder={t("Visit notes, e.g. return in two weeks…", "ملاحظات الزيارة، مثال: مراجعة بعد أسبوعين…")} value={notes} onChange={(e) => setNotes(e.target.value)} />
-                <div className="offer-actions">
-                  <button className="btn danger" disabled={busy} onClick={() => run(() => api.cancel(assigned.token!, snap!.id))}>{t("Can’t attend", "لا أستطيع الحضور")}</button>
+                <div className="visit-actions">
                   <button className="btn primary" disabled={busy} onClick={() => run(() => api.complete(assigned.token!, snap!.id, notes))}><Check size={16} aria-hidden />{t("Complete visit", "إكمال الزيارة")}</button>
+                  <button className="visit-cancel" disabled={busy} onClick={() => run(() => api.cancel(assigned.token!, snap!.id))}>{t("Can’t attend", "لا أستطيع الحضور")}</button>
                 </div>
               </>
             )}

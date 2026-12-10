@@ -1,7 +1,7 @@
 "use client";
 
 import { m } from "motion/react";
-import { Activity, ArrowRight, BadgeCheck, ChevronDown, CircleHelp, Map as MapIcon, Menu, Play, Send, Settings2, ShieldCheck, LogOut, Repeat, X } from "lucide-react";
+import { Activity, ArrowRight, BadgeCheck, CircleHelp, Map as MapIcon, Menu, Play, Send, Settings2, ShieldCheck, LogOut, Repeat, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -128,7 +128,7 @@ export function Workspace({ role }: { role: "resident" | "coordinator" }) {
         </div>
         {talk && <TextBridge onClose={() => setTalk(false)} />}
         {telegram && <p className="telegram-note"><Send size={15} aria-hidden />{t("Prefer Telegram? Forward the message to ", "تفضّل تيليجرام؟ أعد توجيه الرسالة إلى ")}<a href={`https://t.me/${telegram}`} target="_blank" rel="noopener noreferrer" dir="ltr">@{telegram}</a>{t(" and get updates there.", " واستلم التحديثات هناك.")}</p>}
-        <Link className="story-link" href="/#how-it-works"><ChevronDown size={16} aria-hidden />{t("How it works", "كيف تعمل")}</Link>
+        <button type="button" className="story-link" aria-haspopup="dialog" onClick={() => setHelpOpen(true)}><CircleHelp size={16} aria-hidden />{t("How it works", "كيف تعمل")}</button>
       </section>
     </main>}
   </div></MotionRoot>;
