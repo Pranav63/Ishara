@@ -1,5 +1,5 @@
 // Records the submission demo against a running local app, with captions burned in.
-// Needs the API on :8001 (DEMO_MODE=1) and the web app on :3000. From web/: node demo/record.mjs
+// Needs the API on :8001 (DEMO_MODE=1) and the web app (WEB, default :3000). From web/: node demo/record.mjs
 // Writes demo/ishara-demo.webm (1280x720). The scene captions match demo/SCRIPT.md.
 import { chromium } from "playwright";
 import { mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
@@ -18,10 +18,10 @@ const ctx = await browser.newContext({ viewport: size, recordVideo: { dir: RAW, 
 await ctx.addInitScript(() => {
   addEventListener("DOMContentLoaded", () => {
     const css = document.createElement("style");
-    css.textContent = `#demo-cap{position:fixed;inset:auto;margin:0;border:0;overflow:visible;left:50%;bottom:28px;transform:translateX(-50%);max-width:980px;padding:14px 22px;border-radius:14px;background:rgba(10,14,24,.86);color:#fff;font:600 22px/1.35 system-ui,-apple-system,sans-serif;text-align:center;z-index:2147483647;pointer-events:none;transition:opacity .35s}
+    css.textContent = `#demo-cap{position:fixed;inset:auto;margin:0;border:0;overflow:visible;left:50%;bottom:28px;transform:translateX(-50%);max-width:980px;padding:14px 22px;border-radius:14px;background:rgba(14,26,26,.88);color:#fff;font:600 22px/1.35 system-ui,-apple-system,sans-serif;text-align:center;z-index:2147483647;pointer-events:none;transition:opacity .35s}
       #demo-cap:empty{opacity:0}
       #demo-cap::backdrop,#demo-dot::backdrop{display:none}
-      #demo-dot{position:fixed;inset:auto;padding:0;overflow:visible;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:rgba(10,100,216,.35);border:2px solid rgba(10,100,216,.9);z-index:2147483646;pointer-events:none;transition:transform .15s}
+      #demo-dot{position:fixed;inset:auto;padding:0;overflow:visible;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:rgba(11,79,74,.3);border:2px solid rgba(11,79,74,.95);z-index:2147483646;pointer-events:none;transition:transform .15s}
       #demo-dot.down{transform:scale(.6)}
       nextjs-portal{display:none!important}`;
     document.head.append(css);
@@ -66,6 +66,16 @@ const scrollTo = async (y, steps = 40) => {
 await page.goto(WEB + "/", { waitUntil: "networkidle" });
 await page.mouse.move(640, 300);
 await say("Ishara books sign language interpreters for Deaf residents, anywhere in the UAE.", 3800);
+await say("One message from the hospital becomes a confirmed interpreter. Here is how, in one scroll.", 2500);
+const moment = await page.evaluate(() => document.querySelector("#how-it-works").getBoundingClientRect().top + scrollY);
+await scrollTo(moment, 50);
+await say("Ishara reads the place, area and time, and hides private numbers before anything is saved.", 0);
+await scrollTo(moment + 720 * 3.6 * 0.55, 160);
+await say("Then the right interpreter is offered, accepts, and a backup waits just in case.", 0);
+await scrollTo(moment + 720 * 3.6 + 200, 160);
+await scrollTo(moment + 720 * 3.6 + 1400, 60);
+await say("Anywhere in the UAE: travel time is part of every match.", 3000);
+await scrollTo(0, 50);
 await say("Ishara has three roles: residents, interpreters and coordinators.", 3000);
 await page.locator(".welcome-roles").scrollIntoViewIfNeeded();
 await page.mouse.move(430, 420, { steps: 20 });
