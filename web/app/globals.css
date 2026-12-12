@@ -1960,7 +1960,7 @@ html.hc .logo-mark { box-shadow: 0 0 0 2px currentColor; }
 .home-hero .welcome-role-top { justify-content: space-between; }
 .welcome-role-num { font-family: var(--font-display); font-size: 13px; font-weight: 600; color: var(--ink-3); letter-spacing: 0.04em; }
 .home-hero .welcome-role-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--teal); box-shadow: none; }
-.home-hero .role-interpreter .welcome-role-icon { background: var(--ink); }
+.home-hero .role-interpreter .welcome-role-icon { background: var(--ink); color: var(--bg); }
 .home-hero .welcome-role strong { font-family: var(--font-display); font-size: clamp(22px, 2vw, 28px); font-weight: 600; letter-spacing: -0.02em; margin-top: 4px; }
 .home-hero .welcome-role-points { border-top: 1px solid var(--line-2); }
 .home-hero .welcome-role-points svg { color: var(--teal); }
@@ -2026,7 +2026,7 @@ html.hc .logo-mark { box-shadow: 0 0 0 2px currentColor; }
 .m-offer > span { font-size: 13px; color: var(--ink-2); }
 .m-offer ul { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .m-offer li { padding: 3px 9px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px var(--line); font-size: 12px; font-weight: 600; }
-.m-accept { display: grid; place-items: center; min-height: 44px; margin-top: 6px; border-radius: 999px; background: var(--teal); color: #fff; font-weight: 600; }
+.m-offer .m-accept { display: grid; place-items: center; min-height: 44px; margin-top: 6px; border-radius: 999px; background: var(--teal); color: #fff; font-weight: 600; }
 .m-done { position: absolute; inset: 44px 18px 18px; display: grid; align-content: center; justify-items: center; gap: 10px; text-align: center; }
 .m-done strong { font-family: var(--font-display); font-size: 22px; font-weight: 600; }
 .m-done > span { font-size: 14px; color: var(--ink-2); }
@@ -2082,7 +2082,7 @@ html.hc .logo-mark { box-shadow: 0 0 0 2px currentColor; }
 
 .ready-tile, .proof-fact, .roadmap-phase ul { border-radius: var(--r-lg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); }
 .tile-visual { border-radius: var(--r-md); }
-.tile-captions .tile-visual { background: var(--ink); }
+.tile-captions .tile-visual { background: var(--ink); color: var(--bg); }
 .tile-staff .tile-visual, .tile-plan .tile-visual { background: var(--tint-soft); }
 .tile-backup .tile-visual { background: var(--teal); }
 .tile-cursor { background: var(--signal); }
