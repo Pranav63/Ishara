@@ -1,0 +1,43 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 60;
+	objects = {
+		BF86010B0000000000000009 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IsharaMore.swift; sourceTree = "<group>"; };
+		BF86010B0000000000000027 = {isa = PBXBuildFile; fileRef = BF86010B0000000000000009; };
+		BF86010B0000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookingHistory.swift; sourceTree = "<group>"; };
+		BF86010B0000000000000026 = {isa = PBXBuildFile; fileRef = BF86010B0000000000000008; };
+		BF86010B0000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookingDetails.swift; sourceTree = "<group>"; };
+		BF86010B0000000000000025 = {isa = PBXBuildFile; fileRef = BF86010B0000000000000007; };
+		BF86010B0000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookInterpreter.swift; sourceTree = "<group>"; };
+		BF86010B0000000000000024 = {isa = PBXBuildFile; fileRef = BF86010B0000000000000006; };
+		BF86010B0000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IsharaSignal.swift; sourceTree = "<group>"; };
+		BF86010B0000000000000023 = {isa = PBXBuildFile; fileRef = BF86010B0000000000000005; };
+		BF86010B0000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IsharaDesign.swift; sourceTree = "<group>"; };
+		BF86010B0000000000000022 = {isa = PBXBuildFile; fileRef = BF86010B0000000000000004; };
+		BF86010B0000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IsharaAPI.swift; sourceTree = "<group>";};
+		BF86010B000000000000001F = {isa = PBXBuildFile; fileRef = BF86010B0000000000000001;};
+		BF86010B0000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IsharaApp.swift; sourceTree = "<group>";};
+		BF86010B0000000000000020 = {isa = PBXBuildFile; fileRef = BF86010B0000000000000002;};
+		BF86010B0000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductWebSheet.swift; sourceTree = "<group>";};
+		BF86010B0000000000000021 = {isa = PBXBuildFile; fileRef = BF86010B0000000000000003;};
+		BF86010B0000000000000046 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Ishara.app; sourceTree = BUILT_PRODUCTS_DIR;};
+		BF86010B0000000000000047 = {isa = PBXGroup; children = (BF86010B0000000000000001, BF86010B0000000000000002, BF86010B0000000000000003, BF86010B0000000000000004, BF86010B0000000000000005, BF86010B0000000000000006, BF86010B0000000000000007, BF86010B0000000000000008, BF86010B0000000000000009, BF86010B000000000000004D, BF86010B0000000000000048); sourceTree = "<group>";};
+		BF86010B0000000000000048 = {isa = PBXGroup; children = (BF86010B0000000000000046); name = Products; sourceTree = "<group>";};
+		BF86010B0000000000000049 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (BF86010B000000000000001F, BF86010B0000000000000027, BF86010B0000000000000026, BF86010B0000000000000025, BF86010B0000000000000024, BF86010B0000000000000023, BF86010B0000000000000022, BF86010B0000000000000020, BF86010B0000000000000021); runOnlyForDeploymentPostprocessing = 0;};
+		BF86010B000000000000004A = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		BF86010B000000000000004D = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>";};
+		BF86010B000000000000004E = {isa = PBXBuildFile; fileRef = BF86010B000000000000004D;};
+		BF86010B000000000000004F = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (BF86010B000000000000004E); runOnlyForDeploymentPostprocessing = 0;};
+		BF86010B000000000000004B = {isa = PBXNativeTarget; buildConfigurationList = BF86010B0000000000000050; buildPhases = (BF86010B0000000000000049, BF86010B000000000000004A, BF86010B000000000000004F); buildRules = (); dependencies = (); name = Ishara; productName = Ishara; productReference = BF86010B0000000000000046; productType = "com.apple.product-type.application";};
+		BF86010B000000000000004C = {isa = PBXProject; buildConfigurationList = BF86010B0000000000000051; compatibilityVersion = "Xcode 15.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, ar, Base); mainGroup = BF86010B0000000000000047; productRefGroup = BF86010B0000000000000048; projectDirPath = ""; projectRoot = ""; targets = (BF86010B000000000000004B);};
+		BF86010B0000000000000052 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = Info.plist; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = "com.pranav.ishara.local"; PRODUCT_NAME = "Ishara"; ISHARA_SERVICE_URL = ""; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1"; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";}; name = Debug;};
+		BF86010B0000000000000053 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = Info.plist; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = "com.pranav.ishara.local"; PRODUCT_NAME = "Ishara"; ISHARA_SERVICE_URL = ""; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1";}; name = Release;};
+		BF86010B0000000000000050 = {isa = XCConfigurationList; buildConfigurations = (BF86010B0000000000000052, BF86010B0000000000000053); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+		BF86010B0000000000000054 = {isa = XCBuildConfiguration; buildSettings = {CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 18.0; SDKROOT = iphoneos; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SWIFT_OPTIMIZATION_LEVEL = "-Onone";}; name = Debug;};
+		BF86010B0000000000000055 = {isa = XCBuildConfiguration; buildSettings = {CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 18.0; SDKROOT = iphoneos; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";}; name = Release;};
+		BF86010B0000000000000051 = {isa = XCConfigurationList; buildConfigurations = (BF86010B0000000000000054, BF86010B0000000000000055); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+	};
+	rootObject = BF86010B000000000000004C;
+}
