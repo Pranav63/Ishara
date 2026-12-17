@@ -18,9 +18,20 @@ struct IsharaApp: App {
 
 private struct IsharaScene: View {
     @AppStorage("ishara.arabic") private var arabic = false
+    @AppStorage("ishara.welcomed") private var welcomed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        IsharaHome(arabic: $arabic)
+        Group {
+            if welcomed {
+                IsharaHome(arabic: $arabic)
+            } else {
+                IsharaWelcome(arabic: $arabic) {
+                    withAnimation(reduceMotion ? nil : .smooth(duration: 0.4)) { welcomed = true }
+                }
+                .transition(.opacity)
+            }
+        }
             .environment(\.isharaCopy, Copy(arabic: arabic))
             .environment(\.locale, Locale(identifier: arabic ? "ar_AE" : "en_AE"))
             .environment(\.layoutDirection, arabic ? .rightToLeft : .leftToRight)
